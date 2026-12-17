@@ -17,6 +17,21 @@ RUN uv sync --frozen --no-dev --no-install-project --python 3.14
 COPY backend/src ./src
 RUN uv sync --frozen --no-dev --no-editable --python 3.14
 
+# Hardening: remove empacotadores desnecessarios em runtime read-only (elimina CVE-2025-47273)
+RUN rm -rf \
+    /opt/python/*/lib/python*/ensurepip \
+    /opt/python/*/lib/python*/site-packages/pip* \
+    /opt/python/*/lib/python*/site-packages/setuptools* \
+    /opt/python/*/lib/python*/site-packages/pkg_resources* \
+    /opt/python/*/lib/python*/site-packages/_distutils_hack* \
+    /opt/python/*/lib/python*/site-packages/distutils-precedence.pth \
+    /opt/python/*/lib/python*/site-packages/wheel* \
+    /opt/python/*/bin/pip* \
+    /app/backend/.venv/lib/python*/site-packages/pip* \
+    /app/backend/.venv/lib/python*/site-packages/setuptools* \
+    /app/backend/.venv/lib/python*/site-packages/pkg_resources* \
+    /app/backend/.venv/lib/python*/site-packages/wheel*
+
 FROM registry.fedoraproject.org/fedora-minimal:45 AS runtime
 
 RUN dnf5 install -y --setopt=install_weak_deps=False ca-certificates && \
