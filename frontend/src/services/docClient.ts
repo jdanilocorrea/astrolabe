@@ -16,29 +16,33 @@ function extractSlug(docPath: string): string {
 export async function fetchMarkdownDocument(
 	docPath: string,
 ): Promise<LoadedDocument> {
-	const slug = extractSlug(docPath);
-	const apiBase = import.meta.env.VITE_API_BASE_URL ?? "";
+	const dataMode = import.meta.env.VITE_DATA_MODE ?? "auto";
 
-	try {
-		const controller = new AbortController();
-		const timer = window.setTimeout(() => controller.abort(), 1500);
+	if (dataMode !== "static") {
+		const slug = extractSlug(docPath);
+		const apiBase = import.meta.env.VITE_API_BASE_URL ?? "";
+
 		try {
-			const apiResp = await fetch(
-				`${apiBase}/api/docs/${encodeURIComponent(slug)}`,
-				{
-					signal: controller.signal,
-					headers: { Accept: "application/json" },
-				},
-			);
-			if (apiResp.ok) {
-				const data = (await apiResp.json()) as ApiDocPayload;
-				return { content: data.content, source: "live-api" };
+			const controller = new AbortController();
+			const timer = window.setTimeout(() => controller.abort(), 1500);
+			try {
+				const apiResp = await fetch(
+					`${apiBase}/api/docs/${encodeURIComponent(slug)}`,
+					{
+						signal: controller.signal,
+						headers: { Accept: "application/json" },
+					},
+				);
+				if (apiResp.ok) {
+					const data = (await apiResp.json()) as ApiDocPayload;
+					return { content: data.content, source: "live-api" };
+				}
+			} finally {
+				window.clearTimeout(timer);
 			}
-		} finally {
-			window.clearTimeout(timer);
+		} catch {
+			// Fallback para arquivo estatico em docs/*.md
 		}
-	} catch {
-		// Fallback para arquivo estatico em docs/*.md
 	}
 
 	const staticResp = await fetch(`${import.meta.env.BASE_URL}${docPath}`);

@@ -22,17 +22,21 @@ async function fetchWithTimeout(
 }
 
 export async function fetchTopology(): Promise<LoadedTopology> {
-	const apiBase = import.meta.env.VITE_API_BASE_URL ?? "";
-	const apiUrl = `${apiBase}/api/topology`;
+	const dataMode = import.meta.env.VITE_DATA_MODE ?? "auto";
 
-	try {
-		const liveResp = await fetchWithTimeout(apiUrl, 1500);
-		if (liveResp.ok) {
-			const snapshot = (await liveResp.json()) as TopologySnapshot;
-			return { snapshot, source: "live-api" };
+	if (dataMode !== "static") {
+		const apiBase = import.meta.env.VITE_API_BASE_URL ?? "";
+		const apiUrl = `${apiBase}/api/topology`;
+
+		try {
+			const liveResp = await fetchWithTimeout(apiUrl, 1500);
+			if (liveResp.ok) {
+				const snapshot = (await liveResp.json()) as TopologySnapshot;
+				return { snapshot, source: "live-api" };
+			}
+		} catch {
+			// Fallback silencioso para o modo Public Showcase (snapshot estatico sanitizado)
 		}
-	} catch {
-		// Fallback silencioso para o modo Public Showcase (snapshot estatico sanitizado)
 	}
 
 	const staticUrl = `${import.meta.env.BASE_URL}data/topology.json`;
