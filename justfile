@@ -18,9 +18,19 @@ py-check:
 validate:
     cd backend && uv run astrolabe-export
 
+# Quality gate completo do Frontend (Biome + TypeScript strict + Vite production build)
+fe-check:
+    cd frontend && pnpm run lint
+    cd frontend && pnpm run typecheck
+    cd frontend && pnpm run build
+
 # Sobe o Control Plane localmente em 127.0.0.1:8081 (hot-reload)
 dev-api:
     cd backend && uv run uvicorn astrolabe_api.main:app --host 127.0.0.1 --port 8081 --reload
 
-# Barreira completa antes de commits
-gate: py-check validate
+# Sobe a interface 2D/3D localmente em 127.0.0.1:5173
+dev-ui:
+    cd frontend && pnpm run dev
+
+# Barreira completa antes de commits (Backend + Contrato + Frontend)
+gate: py-check validate fe-check

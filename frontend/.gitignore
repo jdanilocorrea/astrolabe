@@ -1,0 +1,4 @@
+node_modules/
+dist/
+public/data/topology.json
+public/docs/*.md
