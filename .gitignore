@@ -1,0 +1,18 @@
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Frontend / pnpm
+node_modules/
+frontend/dist/
+frontend/public/data/topology.json
+frontend/public/docs/*.md
+
+# Secrets & OS
+.env
+.env.*
+!.env.example
+.DS_Store

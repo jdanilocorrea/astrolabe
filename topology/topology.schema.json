@@ -1,0 +1,298 @@
+{
+  "$defs": {
+    "AIOpsHint": {
+      "description": "Read-only AIOps RCA explanation associated with a service.",
+      "properties": {
+        "summary": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "root_cause": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Root Cause",
+          "type": "string"
+        },
+        "recommendation": {
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "model": {
+          "default": "gemini-3.8-flash",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Model",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary",
+        "root_cause",
+        "recommendation"
+      ],
+      "title": "AIOpsHint",
+      "type": "object"
+    },
+    "NodeMetrics": {
+      "description": "SRE telemetry summary attached to a service node.",
+      "properties": {
+        "rps": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rps"
+        },
+        "p95_ms": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P95 Ms"
+        },
+        "error_rate": {
+          "anyOf": [
+            {
+              "maximum": 100.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error Rate"
+        }
+      },
+      "title": "NodeMetrics",
+      "type": "object"
+    },
+    "ServiceEdge": {
+      "description": "Directed or bidirectional connection between two service nodes.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Target",
+          "type": "string"
+        },
+        "protocol": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "direction": {
+          "default": "unidirectional",
+          "enum": [
+            "unidirectional",
+            "bidirectional"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "critical": {
+          "default": false,
+          "title": "Critical",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "protocol"
+      ],
+      "title": "ServiceEdge",
+      "type": "object"
+    },
+    "ServiceNode": {
+      "description": "Single 3D service block in the Astrolabe graph.",
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "host": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "cloud": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Cloud",
+          "type": "string"
+        },
+        "namespace": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Namespace",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "healthy",
+            "building",
+            "error"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "doc_path": {
+          "pattern": "^docs/[a-z0-9][a-z0-9-]*\\.md$",
+          "title": "Doc Path",
+          "type": "string"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "metrics": {
+          "$ref": "#/$defs/NodeMetrics"
+        },
+        "aiops_rca": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AIOpsHint"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "probe_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Probe Url"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "host",
+        "cloud",
+        "namespace",
+        "status",
+        "doc_path",
+        "position"
+      ],
+      "title": "ServiceNode",
+      "type": "object"
+    },
+    "TopologyMeta": {
+      "description": "Global header metadata rendered by the Astrolabe HUD.",
+      "properties": {
+        "title": {
+          "default": "ASTROLABE // DEVSECOPS & AIOPS",
+          "title": "Title",
+          "type": "string"
+        },
+        "mode": {
+          "default": "snapshot",
+          "enum": [
+            "snapshot",
+            "live"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "title": "TopologyMeta",
+      "type": "object"
+    }
+  },
+  "description": "Validated topology contract shared between Python backend and WebGL frontend.",
+  "properties": {
+    "meta": {
+      "$ref": "#/$defs/TopologyMeta"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/ServiceNode"
+      },
+      "minItems": 1,
+      "title": "Nodes",
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/ServiceEdge"
+      },
+      "title": "Edges",
+      "type": "array"
+    }
+  },
+  "required": [
+    "nodes"
+  ],
+  "title": "TopologySnapshot",
+  "type": "object"
+}

@@ -1,0 +1,212 @@
+meta:
+  title: "ASTROLABE // DEVSECOPS & AIOPS"
+  mode: "snapshot"
+
+nodes:
+  - id: vanguard-api
+    name: vanguard-api
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-api.md
+    position: [0.0, 0.0, 0.0]
+    tags: [python-3.14, rust-pyo3, fastapi, quadlet, cosign]
+    probe_url: "http://vanguard-api:8080/readyz"
+    metrics:
+      rps: 14.2
+      p95_ms: 18.9
+      error_rate: 0.0
+
+  - id: vanguard-db
+    name: vanguard-db
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-db.md
+    position: [-4.0, 0.0, -3.0]
+    tags: [postgresql-17, rootless, psycopg3, podman-secret]
+    metrics:
+      rps: 28.5
+      p95_ms: 3.4
+      error_rate: 0.0
+
+  - id: vanguard-otel
+    name: vanguard-otel
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-otel.md
+    position: [4.0, 0.0, -2.5]
+    tags: [opentelemetry, otlp-http, traces, metrics]
+    metrics:
+      rps: 42.0
+      p95_ms: 2.1
+      error_rate: 0.0
+
+  - id: vanguard-vm
+    name: vanguard-vm
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-vm.md
+    position: [6.5, 0.0, 2.0]
+    tags: [victoriametrics, promql, tsdb, rootless]
+    probe_url: "http://vanguard-vm:8428/health"
+    metrics:
+      rps: 36.8
+      p95_ms: 4.8
+      error_rate: 0.0
+
+  - id: vanguard-grafana
+    name: vanguard-grafana
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-grafana.md
+    position: [3.0, 0.0, 5.0]
+    tags: [grafana-oss, golden-signals, dashboards]
+    probe_url: "http://vanguard-grafana:3000/api/health"
+    metrics:
+      rps: 4.1
+      p95_ms: 12.6
+      error_rate: 0.0
+
+  - id: vanguard-holmes
+    name: vanguard-holmes
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: vanguard-net
+    status: healthy
+    doc_path: docs/vanguard-holmes.md
+    position: [9.0, 0.0, -1.5]
+    tags: [holmesgpt, gemini-3.8-flash, aiops, read-only]
+    metrics:
+      rps: 0.3
+      p95_ms: 820.0
+      error_rate: 0.0
+
+  - id: astrolabe-ui
+    name: astrolabe-ui
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: astrolabe-edge
+    status: building
+    doc_path: docs/astrolabe-ui.md
+    position: [-2.0, 0.0, 5.0]
+    tags: [react-19, threejs, webgl, neon-matrix]
+    metrics:
+      rps: 0.0
+      p95_ms: 0.0
+      error_rate: 0.0
+    aiops_rca:
+      summary: "Interface 2D/3D em construcao ativa (Marco 2 pendente)."
+      root_cause: "Control Plane Python inicializado; motor WebGL Three.js agendado para o proximo marco."
+      recommendation: "Finalizar validacao do contrato Pydantic e iniciar bootstrap do frontend Vite + R3F."
+      model: "gemini-3.8-flash"
+
+  - id: macos-m2-edge
+    name: macos-m2-edge
+    host: macbook-air-m2
+    cloud: "macOS Golden Gate 27 (Apple Silicon M2)"
+    namespace: edge-sync
+    status: building
+    doc_path: docs/macos-m2-edge.md
+    position: [-7.0, 0.0, 2.5]
+    tags: [apple-silicon, podman-machine, arm64, 8gb-ram]
+    metrics:
+      rps: 0.0
+      p95_ms: 0.0
+      error_rate: 0.0
+    aiops_rca:
+      summary: "Replicacao da stack na VM podman machine aguardando sincronizacao."
+      root_cause: "Perfis de memoria estritos (MemoryMax) definidos, mas deploy ARM64 ainda nao ativado."
+      recommendation: "Publicar imagens multi-arch (amd64/arm64) no GHCR e habilitar Quadlets na VM."
+      model: "gemini-3.8-flash"
+
+  - id: ollama-inference
+    name: ollama-inference
+    host: jdctux-fedora
+    cloud: "Fedora 45 Workstation (On-Prem)"
+    namespace: ai-net
+    status: error
+    doc_path: docs/ollama-inference.md
+    position: [-7.5, 0.0, -3.5]
+    tags: [ollama, rtx-2060, offline, deprecated-route]
+    metrics:
+      rps: 0.0
+      p95_ms: 0.0
+      error_rate: 100.0
+    aiops_rca:
+      summary: "Container ollama-inference parado na rede ai-net; inferencia local desativada."
+      root_cause: "Modelos locais pequenos apresentaram baixa precisao em tool-calling PromQL sob limite de VRAM da RTX 2060."
+      recommendation: "Manter desativado ou redirecionar workloads AIOps para vanguard-holmes (Gemini 3.8 Flash Free Tier)."
+      model: "gemini-3.8-flash"
+
+edges:
+  - id: api-to-db
+    source: vanguard-api
+    target: vanguard-db
+    protocol: "PostgreSQL / TCP 5432"
+    direction: bidirectional
+    critical: true
+
+  - id: api-to-otel
+    source: vanguard-api
+    target: vanguard-otel
+    protocol: "OTLP HTTP / 4318"
+    direction: unidirectional
+    critical: false
+
+  - id: otel-to-vm
+    source: vanguard-otel
+    target: vanguard-vm
+    protocol: "OTLP HTTP / 8428"
+    direction: unidirectional
+    critical: true
+
+  - id: grafana-to-vm
+    source: vanguard-grafana
+    target: vanguard-vm
+    protocol: "PromQL / HTTP 8428"
+    direction: bidirectional
+    critical: true
+
+  - id: holmes-to-vm
+    source: vanguard-holmes
+    target: vanguard-vm
+    protocol: "PromQL Read-Only / 8428"
+    direction: unidirectional
+    critical: false
+
+  - id: ui-to-api
+    source: astrolabe-ui
+    target: vanguard-api
+    protocol: "REST JSON / HTTP 8080"
+    direction: bidirectional
+    critical: true
+
+  - id: ui-to-vm
+    source: astrolabe-ui
+    target: vanguard-vm
+    protocol: "Metrics Snapshot / HTTP"
+    direction: unidirectional
+    critical: false
+
+  - id: m2-to-api
+    source: macos-m2-edge
+    target: vanguard-api
+    protocol: "GHCR Sync / HTTPS"
+    direction: unidirectional
+    critical: false
+
+  - id: holmes-to-ollama-fallback
+    source: vanguard-holmes
+    target: ollama-inference
+    protocol: "LLM Fallback / 11434 (Disabled)"
+    direction: unidirectional
+    critical: false
