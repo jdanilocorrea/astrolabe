@@ -6,8 +6,7 @@ on:
   pull_request:
     branches: ["main"]
 
-permissions:
-  contents: read # leitura minima do repositorio por padrao
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +16,8 @@ jobs:
   workflow-security:
     name: Audit Workflows & Secrets
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # leitura do repositorio para auditoria de workflows e scan de segredos
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -39,6 +40,8 @@ jobs:
   backend-and-contract:
     name: Python Control Plane & Contract Gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # leitura do codigo Python e validacao do contrato de topologia
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -68,6 +71,8 @@ jobs:
   frontend-gate:
     name: WebGL Frontend Quality & Build Gate
     runs-on: ubuntu-latest
+    permissions:
+      contents: read # leitura do codigo frontend e exportacao do snapshot estatico
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -136,11 +141,21 @@ jobs:
         env:
           SHA: ${{ github.sha }}
         run: |
-          mkdir -p /tmp/oci-archives
+          mkdir -p /tmp/oci-archives /tmp/trivy-cache
+          chmod 1777 /tmp/trivy-cache
           for svc in astrolabe-api astrolabe-ui; do
-            podman save --format oci-archive -o "/tmp/oci-archives/${svc}.tar" "ghcr.io/${OWNER_LOWER}/${svc}:${SHA}"
-            podman run --rm -v "/tmp/oci-archives:/scan:ro" ghcr.io/aquasecurity/trivy:0.61.0 \
-              image --input "/scan/${svc}.tar" --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+            rm -rf "/tmp/oci-archives/${svc}"
+            podman save --format oci-dir -o "/tmp/oci-archives/${svc}" "ghcr.io/${OWNER_LOWER}/${svc}:${SHA}"
+            chmod -R a+rX "/tmp/oci-archives/${svc}"
+            podman run --rm \
+              --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+              -v "/tmp/oci-archives:/scan:ro" \
+              -v "/tmp/trivy-cache:/cache" \
+              -e HOME=/tmp \
+              -e XDG_CACHE_HOME=/cache \
+              ghcr.io/aquasecurity/trivy:0.61.0 \
+              image --cache-dir /cache --input "/scan/${svc}" \
+              --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
           done
 
       - name: Push to GHCR, generate SBOM (Syft) & Sign Keyless (Cosign)
@@ -160,7 +175,15 @@ jobs:
             DIGEST=$(cat "/tmp/${svc}.digest")
             IMMUTABLE_REF="ghcr.io/${OWNER_LOWER}/${svc}@${DIGEST}"
             cosign sign --yes "${IMMUTABLE_REF}"
-            podman run --rm -v "/tmp/oci-archives:/scan:ro" ghcr.io/anchore/syft:v1.22.0 \
-              "oci-archive:/scan/${svc}.tar" -o "spdx-json" > "/tmp/${svc}.sbom.spdx.json"
+            podman run --rm \
+              --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+              -v "/tmp/oci-archives:/scan:ro" \
+              -e HOME=/tmp \
+              -e TMPDIR=/tmp \
+              -e XDG_CACHE_HOME=/tmp/.cache \
+              -e SYFT_CHECK_FOR_APP_UPDATE=false \
+              ghcr.io/anchore/syft:v1.22.0 \
+              "oci-dir:/scan/${svc}" -o "spdx-json" > "/tmp/${svc}.sbom.spdx.json"
+            test -s "/tmp/${svc}.sbom.spdx.json"
             cosign attest --yes --predicate "/tmp/${svc}.sbom.spdx.json" --type spdxjson "${IMMUTABLE_REF}"
           done
