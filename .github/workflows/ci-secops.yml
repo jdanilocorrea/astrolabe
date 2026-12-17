@@ -1,0 +1,166 @@
+name: DevSecOps CI & Supply Chain
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read # leitura minima do repositorio por padrao
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflow-security:
+    name: Audit Workflows & Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: false
+
+      - name: Audit GitHub Actions with zizmor
+        run: uvx zizmor --pedantic .github/workflows/
+
+      - name: Secret scan with Gitleaks (redacted)
+        run: |
+          podman run --rm -v "${PWD}:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.2 \
+            detect --source /repo --no-git --redact
+
+  backend-and-contract:
+    name: Python Control Plane & Contract Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: "backend/uv.lock"
+
+      - name: Run Python quality gate and export sanitized snapshot
+        run: |
+          cd backend
+          uv sync --frozen
+          uv run ruff check .
+          uv run ruff format --check .
+          uvx ty check
+          uv run pytest -v
+          uv run astrolabe-export
+          if grep -q "probe_url" ../frontend/public/data/topology.json; then
+            echo "ERRO CRITICO: probe_url vazou no snapshot publico!" >&2
+            exit 1
+          fi
+
+  frontend-gate:
+    name: WebGL Frontend Quality & Build Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup uv (snapshot export)
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Setup Node & pnpm
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Export topology snapshot & build frontend
+        env:
+          VITE_DATA_MODE: static
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          corepack enable
+          cd backend && uv sync --frozen && uv run astrolabe-export && cd ..
+          cd frontend
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run build
+          test -f dist/data/topology.json
+          test -f dist/docs/vanguard-api.md
+
+  container-supply-chain:
+    name: Build OCI, Trivy Scan, SBOM & Cosign OIDC
+    needs: [workflow-security, backend-and-contract, frontend-gate]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # checkout do codigo-fonte para build multi-stage das imagens OCI
+      packages: write # publicacao de imagens OCI, assinatura e atestado SBOM no GHCR
+      id-token: write # emissao de token OIDC para assinatura keyless via Sigstore Cosign
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Export sanitized snapshot for frontend image
+        run: |
+          cd backend && uv sync --frozen && uv run astrolabe-export
+
+      - name: Install Cosign (Sigstore)
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+
+      - name: Build OCI images with Podman
+        env:
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.sha }}
+        run: |
+          OWNER_LOWER=$(printf '%s' "${OWNER}" | tr '[:upper:]' '[:lower:]')
+          echo "OWNER_LOWER=${OWNER_LOWER}" >> "${GITHUB_ENV}"
+          podman build --format oci -f backend/Containerfile -t "ghcr.io/${OWNER_LOWER}/astrolabe-api:${SHA}" -t "ghcr.io/${OWNER_LOWER}/astrolabe-api:latest" .
+          podman build --format oci -f frontend/Containerfile -t "ghcr.io/${OWNER_LOWER}/astrolabe-ui:${SHA}" -t "ghcr.io/${OWNER_LOWER}/astrolabe-ui:latest" .
+
+      - name: Scan OCI images with Trivy (CRITICAL/HIGH)
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          mkdir -p /tmp/oci-archives
+          for svc in astrolabe-api astrolabe-ui; do
+            podman save --format oci-archive -o "/tmp/oci-archives/${svc}.tar" "ghcr.io/${OWNER_LOWER}/${svc}:${SHA}"
+            podman run --rm -v "/tmp/oci-archives:/scan:ro" ghcr.io/aquasecurity/trivy:0.61.0 \
+              image --input "/scan/${svc}.tar" --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+          done
+
+      - name: Push to GHCR, generate SBOM (Syft) & Sign Keyless (Cosign)
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-auth
+          REGISTRY_AUTH_FILE: ${{ runner.temp }}/docker-auth/config.json
+        run: |
+          mkdir -p "${DOCKER_CONFIG}"
+          printf '%s' "${GHCR_TOKEN}" | podman login ghcr.io -u "${OWNER_LOWER}" --password-stdin
+          for svc in astrolabe-api astrolabe-ui; do
+            IMG_SHA="ghcr.io/${OWNER_LOWER}/${svc}:${SHA}"
+            IMG_LATEST="ghcr.io/${OWNER_LOWER}/${svc}:latest"
+            podman push --digestfile "/tmp/${svc}.digest" "${IMG_SHA}"
+            podman push "${IMG_LATEST}"
+            DIGEST=$(cat "/tmp/${svc}.digest")
+            IMMUTABLE_REF="ghcr.io/${OWNER_LOWER}/${svc}@${DIGEST}"
+            cosign sign --yes "${IMMUTABLE_REF}"
+            podman run --rm -v "/tmp/oci-archives:/scan:ro" ghcr.io/anchore/syft:v1.22.0 \
+              "oci-archive:/scan/${svc}.tar" -o "spdx-json" > "/tmp/${svc}.sbom.spdx.json"
+            cosign attest --yes --predicate "/tmp/${svc}.sbom.spdx.json" --type spdxjson "${IMMUTABLE_REF}"
+          done

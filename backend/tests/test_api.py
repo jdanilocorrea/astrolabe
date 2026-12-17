@@ -28,6 +28,17 @@ def test_real_repository_topology_and_docs_are_valid() -> None:
     assert all("probe_url" not in node for node in body["nodes"])
 
 
+def test_schema_endpoint_exposes_valid_json_schema() -> None:
+    client = TestClient(create_app(Settings(repo_root=_repo_root(), live_probes=False)))
+
+    resp = client.get("/api/schema")
+    assert resp.status_code == 200
+    schema = resp.json()
+    assert schema["title"] == "TopologySnapshot"
+    assert "nodes" in schema["properties"]
+    assert "edges" in schema["properties"]
+
+
 def test_doc_endpoint_reads_markdown_and_blocks_invalid_slugs() -> None:
     client = TestClient(create_app(Settings(repo_root=_repo_root(), live_probes=False)))
 

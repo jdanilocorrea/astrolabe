@@ -21,11 +21,12 @@ class Settings(BaseSettings):
     repo_root: Path = Field(default_factory=_default_repo_root)
     live_probes: bool = False
     probe_timeout_seconds: float = 1.5
+    vm_url: str | None = None
     cors_origins: list[str] = Field(
         default_factory=lambda: [
-            "[http://127.0.0.1:5173](http://127.0.0.1:5173)",
+            "http://127.0.0.1:5173",
             "http://localhost:5173",
-            "[http://127.0.0.1:3080](http://127.0.0.1:3080)",
+            "http://127.0.0.1:3080",
             "http://localhost:3080",
         ]
     )

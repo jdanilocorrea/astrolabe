@@ -133,19 +133,15 @@ nodes:
     host: jdctux-fedora
     cloud: "Fedora 45 Workstation (On-Prem)"
     namespace: astrolabe-edge
-    status: building
+    status: healthy
     doc_path: docs/astrolabe-ui.md
     position: [-6.2, 0.0, 4.8]
-    tags: [react-19, threejs, webgl, neon-matrix]
+    tags: [react-19, threejs, webgl, nginx-rootless, github-pages]
+    probe_url: "http://astrolabe-ui:8080/healthz"
     metrics:
-      rps: 0.0
-      p95_ms: 0.0
+      rps: 6.4
+      p95_ms: 8.2
       error_rate: 0.0
-    aiops_rca:
-      summary: "Interface 2D/3D em evolucao ativa (Marco 3: Drawer Markdown, filtros e Blast Radius)."
-      root_cause: "Visualizador WebGL 2D/3D validado; integrando renderizador Markdown seguro e telemetria interativa."
-      recommendation: "Concluir validacao do Marco 3 e avancar para conectores Live Ops + Quadlets."
-      model: "gemini-3.8-flash"
 
 edges:
   - id: api-to-db

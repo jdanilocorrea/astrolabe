@@ -1,0 +1,34 @@
+[Unit]
+Description=Astrolabe Control Plane (FastAPI + Live Ops Probes)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+ContainerName=astrolabe-api
+Image=localhost/astrolabe-api:local
+# Apos publicar no GHCR, troque a imagem acima por:
+# Image=ghcr.io/SEU_USUARIO/astrolabe-api:latest
+# AutoUpdate=registry
+Network=vanguard-net
+PublishPort=127.0.0.1:8081:8081
+Environment=ASTROLABE_LIVE_PROBES=true
+Environment=ASTROLABE_VM_URL=http://vanguard-vm:8428
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,mode=1777,size=32m
+DropCapability=ALL
+NoNewPrivileges=true
+HealthCmd=/app/backend/.venv/bin/python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=2)"
+HealthInterval=30s
+HealthTimeout=3s
+HealthRetries=3
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=60
+MemoryMax=256M
+CPUQuota=100%
+
+[Install]
+WantedBy=default.target

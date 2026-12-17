@@ -2,6 +2,8 @@
 
 Frontend interativo **2D/3D WebGL** do portfólio **ASTROLABE // DEVSECOPS & AIOPS**, exibindo a topologia de serviços em blocos 3D com bordas neon pulsantes por status.
 
-## Status Atual (`building`)
-* **Concluído:** contrato de dados Pydantic v2, manifesto declarativo e documentação `.md` validada
-* **Próximo passo (Marco 2):** cena unificada `Three.js` (`@react-three/fiber`) com alternância 3D para 2D, tooltip de *hover*, Drawer Markdown seguro (`rehype-sanitize` + `Shiki`) e simulador de *Blast Radius*
+## Funcionalidades Ativas
+* **Cena Unificada 3D / 2D:** alternância suave entre visão isométrica orbital e grafo superior estilo Obsidian sobre malha quadriculada
+* **Documentação Viva (`docs/*.md`):** Drawer Cyberpunk inline com decodificação UTF-8 estrita, sanitização XSS (`rehype-sanitize`) e botão de cópia nos blocos de código
+* **Operação & AIOps:** filtros combinados por Status/Namespace/Cloud, busca rápida (`Ctrl+K` com *camera fly-to*), *Deep-Linking* por URL e simulador de *Blast Radius*
+* **Empacotamento:** container *rootless* `nginx-unprivileged` em modo `ReadOnly=true` (`127.0.0.1:3080`) e publicação estática no GitHub Pages

@@ -24,6 +24,11 @@ fe-check:
     cd frontend && pnpm run typecheck
     cd frontend && pnpm run build
 
+# Pina todas as GitHub Actions por SHA real de 40 chars e audita com zizmor --pedantic
+sec-workflows:
+    ./scripts/pin-actions.py
+    uvx zizmor --pedantic .github/workflows/
+
 # Sobe o Control Plane localmente em 127.0.0.1:8081 (hot-reload)
 dev-api:
     cd backend && uv run uvicorn astrolabe_api.main:app --host 127.0.0.1 --port 8081 --reload
@@ -47,5 +52,39 @@ dev:
     done
     cd frontend && VITE_DATA_MODE=auto pnpm run dev
 
-# Barreira completa antes de commits (Backend + Contrato + Frontend)
-gate: py-check validate fe-check
+# Constroi as imagens OCI rootless e valida a sintaxe real do Nginx em modo ReadOnly
+container-build: validate
+    podman build --format oci -f backend/Containerfile -t localhost/astrolabe-api:local .
+    podman build --format oci -f frontend/Containerfile -t localhost/astrolabe-ui:local .
+    podman run --rm --read-only \
+      --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
+      --tmpfs /var/cache/nginx:rw,noexec,nosuid,mode=1777 \
+      --tmpfs /var/run:rw,noexec,nosuid,mode=1777 \
+      --add-host astrolabe-api:127.0.0.1 \
+      localhost/astrolabe-ui:local nginx -t
+
+# Instala e inicia os Quadlets rootless na rede vanguard-net (Fedora 45)
+quadlet-up: container-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    loginctl enable-linger "${USER}" || true
+    podman network exists vanguard-net || podman network create vanguard-net
+    mkdir -p "${HOME}/.config/containers/systemd"
+    cp deploy/quadlets/astrolabe-api.container "${HOME}/.config/containers/systemd/"
+    cp deploy/quadlets/astrolabe-ui.container "${HOME}/.config/containers/systemd/"
+    /usr/libexec/podman/quadlet --dryrun --user >/dev/null
+    systemctl --user daemon-reload
+    systemctl --user restart astrolabe-api.service astrolabe-ui.service
+    systemctl --user --no-pager status astrolabe-api.service astrolabe-ui.service
+
+# Para e remove os Quadlets locais do Astrolabe (rollback limpo)
+quadlet-down:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    systemctl --user stop astrolabe-ui.service astrolabe-api.service || true
+    rm -f "${HOME}/.config/containers/systemd/astrolabe-ui.container" \
+          "${HOME}/.config/containers/systemd/astrolabe-api.container"
+    systemctl --user daemon-reload
+
+# Barreira completa antes de commits (Backend + Contrato + Frontend + Workflows SecOps)
+gate: py-check validate fe-check sec-workflows

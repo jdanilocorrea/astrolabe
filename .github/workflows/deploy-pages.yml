@@ -1,0 +1,72 @@
+name: Deploy Public Showcase (GitHub Pages)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read # leitura minima do repositorio para exportar snapshot e compilar UI
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Static Showcase
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Setup Node & pnpm
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Export sanitized topology & build static UI
+        env:
+          VITE_DATA_MODE: static
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+        run: |
+          corepack enable
+          cd backend && uv sync --frozen && uv run astrolabe-export && cd ..
+          if grep -q "probe_url" frontend/public/data/topology.json; then
+            echo "ERRO CRITICO: probe_url vazou no snapshot publico!" >&2
+            exit 1
+          fi
+          cd frontend
+          pnpm install --frozen-lockfile
+          pnpm run build
+          test -f dist/data/topology.json
+          test -f dist/docs/vanguard-api.md
+          touch dist/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+        with:
+          path: "frontend/dist"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publicacao do artefato estatico sanitizado no GitHub Pages
+      id-token: write # autenticacao OIDC exigida pela action actions/deploy-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

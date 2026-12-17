@@ -1,0 +1,35 @@
+[Unit]
+Description=Astrolabe 2D/3D Neon Matrix WebGL UI (Nginx Rootless)
+After=network-online.target astrolabe-api.service
+Wants=network-online.target astrolabe-api.service
+PartOf=astrolabe-api.service
+
+[Container]
+ContainerName=astrolabe-ui
+Image=localhost/astrolabe-ui:local
+# Apos publicar no GHCR, troque a imagem acima por:
+# Image=ghcr.io/SEU_USUARIO/astrolabe-ui:latest
+# AutoUpdate=registry
+Network=vanguard-net
+PublishPort=127.0.0.1:3080:8080
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,mode=1777,size=16m
+Tmpfs=/var/cache/nginx:rw,noexec,nosuid,mode=1777,size=32m
+Tmpfs=/var/run:rw,noexec,nosuid,mode=1777,size=8m
+DropCapability=ALL
+NoNewPrivileges=true
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+HealthInterval=30s
+HealthTimeout=3s
+HealthRetries=3
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=60
+MemoryMax=64M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target

@@ -47,6 +47,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             node_count=len(snapshot.nodes),
             edge_count=len(snapshot.edges),
             live_probes=cfg.live_probes,
+            vm_enabled=bool(cfg.vm_url),
         )
         yield
         logger.info("astrolabe_stopped", service=cfg.service_name)
@@ -73,7 +74,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def get_topology() -> TopologySnapshot:
         snapshot = load_topology(cfg.topology_file, cfg.docs_dir)
         if cfg.live_probes:
-            return await enrich_live_status(snapshot, timeout_seconds=cfg.probe_timeout_seconds)
+            return await enrich_live_status(
+                snapshot,
+                timeout_seconds=cfg.probe_timeout_seconds,
+                vm_url=cfg.vm_url,
+            )
         return snapshot
 
     @application.get("/api/docs/{slug}", response_model=DocumentResponse)
