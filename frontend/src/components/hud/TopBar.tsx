@@ -1,20 +1,37 @@
 import { Box, Layers, RotateCcw, Zap } from "lucide-react";
+import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
+import {
+	computeBlastRadius,
+	getEffectiveStatus,
+} from "../../utils/blastRadius";
 
 export function TopBar() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const dataSource = useAstrolabeStore((s) => s.dataSource);
 	const viewMode = useAstrolabeStore((s) => s.viewMode);
+	const simulatedFailureNodeId = useAstrolabeStore(
+		(s) => s.simulatedFailureNodeId,
+	);
 	const toggleViewMode = useAstrolabeStore((s) => s.toggleViewMode);
 	const resetCamera = useAstrolabeStore((s) => s.resetCamera);
 
-	const counts = { healthy: 0, building: 0, error: 0 };
-	for (const node of topology?.nodes ?? []) {
-		counts[node.status] += 1;
-	}
+	const counts = useMemo(() => {
+		const acc = { healthy: 0, building: 0, error: 0 };
+		if (!topology) return acc;
+		const impacts = computeBlastRadius(
+			topology.nodes,
+			topology.edges,
+			simulatedFailureNodeId,
+		);
+		for (const node of topology.nodes) {
+			acc[getEffectiveStatus(node, impacts)] += 1;
+		}
+		return acc;
+	}, [topology, simulatedFailureNodeId]);
 
 	return (
-		<header className="pointer-events-none fixed inset-x-0 top-4 z-30 flex justify-center px-4">
+		<header className="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center px-4">
 			<div className="cyber-topbar pointer-events-auto flex w-full max-w-6xl items-center justify-between gap-4 rounded-xl px-4 py-2.5">
 				<div className="flex items-center gap-3">
 					<Zap className="h-5 w-5 text-yellow-300 drop-shadow-[0_0_8px_rgba(255,232,102,0.85)]" />

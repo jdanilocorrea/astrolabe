@@ -10,7 +10,7 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-api.md
-    position: [0.0, 0.0, 0.0]
+    position: [1.5, 0.0, 0.0]
     tags: [python-3.14, rust-pyo3, fastapi, quadlet, cosign]
     probe_url: "http://vanguard-api:8080/readyz"
     metrics:
@@ -25,7 +25,7 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-db.md
-    position: [-4.0, 0.0, -3.0]
+    position: [1.5, 0.0, -4.2]
     tags: [postgresql-17, rootless, psycopg3, podman-secret]
     metrics:
       rps: 28.5
@@ -39,7 +39,7 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-otel.md
-    position: [4.0, 0.0, -2.5]
+    position: [5.5, 0.0, -2.5]
     tags: [opentelemetry, otlp-http, traces, metrics]
     metrics:
       rps: 42.0
@@ -53,7 +53,7 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-vm.md
-    position: [6.5, 0.0, 2.0]
+    position: [5.5, 0.0, 2.2]
     tags: [victoriametrics, promql, tsdb, rootless]
     probe_url: "http://vanguard-vm:8428/health"
     metrics:
@@ -68,7 +68,7 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-grafana.md
-    position: [3.0, 0.0, 5.0]
+    position: [1.5, 0.0, 4.2]
     tags: [grafana-oss, golden-signals, dashboards]
     probe_url: "http://vanguard-grafana:3000/api/health"
     metrics:
@@ -83,30 +83,30 @@ nodes:
     namespace: vanguard-net
     status: healthy
     doc_path: docs/vanguard-holmes.md
-    position: [9.0, 0.0, -1.5]
+    position: [9.2, 0.0, 0.0]
     tags: [holmesgpt, gemini-3.8-flash, aiops, read-only]
     metrics:
       rps: 0.3
       p95_ms: 820.0
       error_rate: 0.0
 
-  - id: astrolabe-ui
-    name: astrolabe-ui
+  - id: ollama-inference
+    name: ollama-inference
     host: jdctux-fedora
     cloud: "Fedora 45 Workstation (On-Prem)"
-    namespace: astrolabe-edge
-    status: building
-    doc_path: docs/astrolabe-ui.md
-    position: [-2.0, 0.0, 5.0]
-    tags: [react-19, threejs, webgl, neon-matrix]
+    namespace: ai-net
+    status: error
+    doc_path: docs/ollama-inference.md
+    position: [-6.2, 0.0, -4.4]
+    tags: [ollama, rtx-2060, offline, deprecated-route]
     metrics:
       rps: 0.0
       p95_ms: 0.0
-      error_rate: 0.0
+      error_rate: 100.0
     aiops_rca:
-      summary: "Interface 2D/3D em construcao ativa (Marco 2 pendente)."
-      root_cause: "Control Plane Python inicializado; motor WebGL Three.js agendado para o proximo marco."
-      recommendation: "Finalizar validacao do contrato Pydantic e iniciar bootstrap do frontend Vite + R3F."
+      summary: "Container ollama-inference parado na rede ai-net; inferencia local desativada."
+      root_cause: "Modelos locais pequenos apresentaram baixa precisao em tool-calling PromQL sob limite de VRAM da RTX 2060."
+      recommendation: "Manter desativado ou redirecionar workloads AIOps para vanguard-holmes (Gemini 3.8 Flash Free Tier)."
       model: "gemini-3.8-flash"
 
   - id: macos-m2-edge
@@ -116,7 +116,7 @@ nodes:
     namespace: edge-sync
     status: building
     doc_path: docs/macos-m2-edge.md
-    position: [-7.0, 0.0, 2.5]
+    position: [-6.2, 0.0, 0.2]
     tags: [apple-silicon, podman-machine, arm64, 8gb-ram]
     metrics:
       rps: 0.0
@@ -128,23 +128,23 @@ nodes:
       recommendation: "Publicar imagens multi-arch (amd64/arm64) no GHCR e habilitar Quadlets na VM."
       model: "gemini-3.8-flash"
 
-  - id: ollama-inference
-    name: ollama-inference
+  - id: astrolabe-ui
+    name: astrolabe-ui
     host: jdctux-fedora
     cloud: "Fedora 45 Workstation (On-Prem)"
-    namespace: ai-net
-    status: error
-    doc_path: docs/ollama-inference.md
-    position: [-7.5, 0.0, -3.5]
-    tags: [ollama, rtx-2060, offline, deprecated-route]
+    namespace: astrolabe-edge
+    status: building
+    doc_path: docs/astrolabe-ui.md
+    position: [-6.2, 0.0, 4.8]
+    tags: [react-19, threejs, webgl, neon-matrix]
     metrics:
       rps: 0.0
       p95_ms: 0.0
-      error_rate: 100.0
+      error_rate: 0.0
     aiops_rca:
-      summary: "Container ollama-inference parado na rede ai-net; inferencia local desativada."
-      root_cause: "Modelos locais pequenos apresentaram baixa precisao em tool-calling PromQL sob limite de VRAM da RTX 2060."
-      recommendation: "Manter desativado ou redirecionar workloads AIOps para vanguard-holmes (Gemini 3.8 Flash Free Tier)."
+      summary: "Interface 2D/3D em evolucao ativa (Marco 3: Drawer Markdown, filtros e Blast Radius)."
+      root_cause: "Visualizador WebGL 2D/3D validado; integrando renderizador Markdown seguro e telemetria interativa."
+      recommendation: "Concluir validacao do Marco 3 e avancar para conectores Live Ops + Quadlets."
       model: "gemini-3.8-flash"
 
 edges:

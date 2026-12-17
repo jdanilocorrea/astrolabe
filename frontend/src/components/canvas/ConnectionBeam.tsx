@@ -1,13 +1,19 @@
-import { Line } from "@react-three/drei";
+import { Html, Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { ServiceEdge, ServiceNode } from "../../types/topology";
+import type {
+	ServiceEdge,
+	ServiceNode,
+	ServiceStatus,
+} from "../../types/topology";
 
 interface ConnectionBeamProps {
 	edge: ServiceEdge;
 	sourceNode: ServiceNode;
 	targetNode: ServiceNode;
+	sourceStatus: ServiceStatus;
+	targetStatus: ServiceStatus;
 	isHighlighted: boolean;
 	isDimmed: boolean;
 }
@@ -16,13 +22,15 @@ export function ConnectionBeam({
 	edge,
 	sourceNode,
 	targetNode,
+	sourceStatus,
+	targetStatus,
 	isHighlighted,
 	isDimmed,
 }: ConnectionBeamProps) {
 	const forwardPulseRef = useRef<THREE.Mesh | null>(null);
 	const reversePulseRef = useRef<THREE.Mesh | null>(null);
 
-	const { start, end, linePoints, beamColor, speed } = useMemo(() => {
+	const { start, end, midpoint, linePoints, beamColor, speed } = useMemo(() => {
 		const s = new THREE.Vector3(
 			sourceNode.position[0],
 			0.42,
@@ -33,11 +41,11 @@ export function ConnectionBeam({
 			0.42,
 			targetNode.position[2],
 		);
+		const mid = new THREE.Vector3().lerpVectors(s, e, 0.5);
 
-		const hasError =
-			sourceNode.status === "error" || targetNode.status === "error";
+		const hasError = sourceStatus === "error" || targetStatus === "error";
 		const hasBuilding =
-			sourceNode.status === "building" || targetNode.status === "building";
+			sourceStatus === "building" || targetStatus === "building";
 
 		let color = "#00e5ff";
 		if (hasError) color = "#ff3b6b";
@@ -47,14 +55,15 @@ export function ConnectionBeam({
 		return {
 			start: s,
 			end: e,
+			midpoint: mid,
 			linePoints: [
 				[s.x, s.y, s.z] as [number, number, number],
 				[e.x, e.y, e.z] as [number, number, number],
 			],
 			beamColor: color,
-			speed: hasError ? 0.18 : edge.critical ? 0.52 : 0.35,
+			speed: hasError ? 0.16 : edge.critical ? 0.52 : 0.35,
 		};
-	}, [edge.critical, sourceNode, targetNode]);
+	}, [edge.critical, sourceNode, targetNode, sourceStatus, targetStatus]);
 
 	useFrame(({ clock }) => {
 		const phase = (clock.getElapsedTime() * speed) % 1;
@@ -70,7 +79,7 @@ export function ConnectionBeam({
 		}
 	});
 
-	const lineOpacity = isDimmed ? 0.1 : isHighlighted ? 0.95 : 0.42;
+	const lineOpacity = isDimmed ? 0.08 : isHighlighted ? 0.95 : 0.44;
 
 	return (
 		<group>
@@ -94,6 +103,19 @@ export function ConnectionBeam({
 					<sphereGeometry args={[isHighlighted ? 0.1 : 0.075, 12, 12]} />
 					<meshBasicMaterial color="#ff4d94" />
 				</mesh>
+			)}
+
+			{isHighlighted && !isDimmed && (
+				<Html
+					center
+					position={[midpoint.x, 0.72, midpoint.z]}
+					zIndexRange={[30, 15]}
+					style={{ pointerEvents: "none" }}
+				>
+					<div className="whitespace-nowrap rounded border border-cyan-400/55 bg-[#050a18]/95 px-2 py-0.5 text-[10px] font-medium tracking-wide text-cyan-200 shadow-[0_0_12px_rgba(0,240,255,0.22)]">
+						{edge.protocol}
+					</div>
+				</Html>
 			)}
 		</group>
 	);

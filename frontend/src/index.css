@@ -25,9 +25,9 @@ body,
 .cyber-topbar {
 	background: linear-gradient(
 		90deg,
-		rgba(6, 30, 42, 0.92) 0%,
-		rgba(12, 17, 32, 0.92) 55%,
-		rgba(44, 10, 32, 0.92) 100%
+		rgba(6, 30, 42, 0.94) 0%,
+		rgba(12, 17, 32, 0.94) 55%,
+		rgba(44, 10, 32, 0.94) 100%
 	);
 	border: 1px solid rgba(0, 240, 255, 0.72);
 	box-shadow:
@@ -36,12 +36,20 @@ body,
 }
 
 .cyber-panel {
-	background: rgba(7, 13, 27, 0.88);
-	border: 1px solid rgba(0, 240, 255, 0.42);
+	background: rgba(7, 13, 27, 0.92);
+	border: 1px solid rgba(0, 240, 255, 0.45);
 	box-shadow:
-		0 0 24px rgba(0, 240, 255, 0.14),
+		0 0 24px rgba(0, 240, 255, 0.16),
 		inset 0 0 12px rgba(0, 240, 255, 0.06);
-	backdrop-filter: blur(10px);
+	backdrop-filter: blur(12px);
+}
+
+.cyber-tooltip {
+	background: rgba(5, 10, 22, 0.97);
+	border: 1px solid rgba(0, 240, 255, 0.65);
+	box-shadow:
+		0 8px 28px rgba(0, 0, 0, 0.75),
+		0 0 22px rgba(0, 240, 255, 0.25);
 }
 
 .cyber-title-glow {
@@ -50,13 +58,13 @@ body,
 }
 
 .cyber-magenta-btn {
-	background: rgba(54, 10, 35, 0.78);
+	background: rgba(54, 10, 35, 0.82);
 	border: 1px solid rgba(255, 31, 122, 0.82);
 	color: #ff4d94;
 	box-shadow: 0 0 12px rgba(255, 31, 122, 0.28);
 }
 
 .cyber-magenta-btn:hover {
-	background: rgba(88, 16, 56, 0.92);
+	background: rgba(88, 16, 56, 0.94);
 	box-shadow: 0 0 18px rgba(255, 31, 122, 0.5);
 }

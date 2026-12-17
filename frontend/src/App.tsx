@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import { AstrolabeScene } from "./components/canvas/AstrolabeScene";
+import { MarkdownDrawer } from "./components/docs/MarkdownDrawer";
+import { CommandPalette } from "./components/hud/CommandPalette";
+import { FilterBar } from "./components/hud/FilterBar";
 import { SelectionCard } from "./components/hud/SelectionCard";
 import { TopBar } from "./components/hud/TopBar";
 import { useAstrolabeStore } from "./store/useAstrolabeStore";
@@ -8,14 +11,36 @@ export function App() {
 	const loadTopology = useAstrolabeStore((s) => s.loadTopology);
 	const loading = useAstrolabeStore((s) => s.loading);
 	const error = useAstrolabeStore((s) => s.error);
+	const topology = useAstrolabeStore((s) => s.topology);
+	const viewMode = useAstrolabeStore((s) => s.viewMode);
+	const selectedNodeId = useAstrolabeStore((s) => s.selectedNodeId);
+	const docDrawerOpen = useAstrolabeStore((s) => s.docDrawerOpen);
+	const drawerTab = useAstrolabeStore((s) => s.drawerTab);
 
 	useEffect(() => {
 		void loadTopology();
 	}, [loadTopology]);
 
+	// Sincroniza estado principal na URL (Deep-Linking para portfolio/curriculo)
+	useEffect(() => {
+		if (!topology) return;
+		const params = new URLSearchParams();
+		if (viewMode === "2d") params.set("view", "2d");
+		if (selectedNodeId) params.set("node", selectedNodeId);
+		if (docDrawerOpen && selectedNodeId) {
+			params.set("doc", drawerTab === "aiops" ? "aiops" : "open");
+		}
+		const qs = params.toString();
+		const nextUrl = qs
+			? `${window.location.pathname}?${qs}`
+			: window.location.pathname;
+		window.history.replaceState(null, "", nextUrl);
+	}, [topology, viewMode, selectedNodeId, docDrawerOpen, drawerTab]);
+
 	return (
 		<main className="relative h-screen w-screen overflow-hidden bg-[#050914]">
 			<TopBar />
+			<FilterBar />
 
 			{loading && (
 				<div className="pointer-events-none fixed inset-0 z-20 flex items-center justify-center">
@@ -34,12 +59,18 @@ export function App() {
 				</div>
 			)}
 
-			<AstrolabeScene />
+			{/* Isola o stacking context da cena WebGL em z-0 para nenhum <Html> invadir o HUD */}
+			<div className="relative z-0 h-full w-full">
+				<AstrolabeScene />
+			</div>
+
 			<SelectionCard />
+			<MarkdownDrawer />
+			<CommandPalette />
 
 			<div className="pointer-events-none fixed bottom-4 left-4 z-20 hidden rounded-lg border border-cyan-400/25 bg-[#050914]/80 px-3 py-1.5 text-[10px] tracking-wider text-cyan-300/75 sm:block">
-				ARRASTE: ORBITAR · SCROLL: ZOOM · HOVER: INSPECIONAR · CLIQUE: FIXAR
-				SERVIÇO
+				ARRASTE: ORBITAR · SCROLL: ZOOM · CTRL+K: BUSCAR · CLIQUE: DOCS &amp;
+				BLAST RADIUS
 			</div>
 		</main>
 	);

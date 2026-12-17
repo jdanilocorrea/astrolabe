@@ -35,7 +35,8 @@ export async function fetchTopology(): Promise<LoadedTopology> {
 		// Fallback silencioso para o modo Public Showcase (snapshot estatico sanitizado)
 	}
 
-	const staticResp = await fetchWithTimeout("/data/topology.json", 4000);
+	const staticUrl = `${import.meta.env.BASE_URL}data/topology.json`;
+	const staticResp = await fetchWithTimeout(staticUrl, 4000);
 	if (!staticResp.ok) {
 		throw new Error(`Falha ao carregar topologia (HTTP ${staticResp.status})`);
 	}

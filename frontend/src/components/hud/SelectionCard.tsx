@@ -1,17 +1,40 @@
-import { ExternalLink, FileText, X } from "lucide-react";
+import { Bot, FileText, Flame, RotateCcw, X } from "lucide-react";
+import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
+import {
+	computeBlastRadius,
+	getEffectiveStatus,
+} from "../../utils/blastRadius";
 import { STATUS_THEME } from "../canvas/statusTheme";
 
 export function SelectionCard() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const selectedNodeId = useAstrolabeStore((s) => s.selectedNodeId);
+	const docDrawerOpen = useAstrolabeStore((s) => s.docDrawerOpen);
+	const simulatedFailureNodeId = useAstrolabeStore(
+		(s) => s.simulatedFailureNodeId,
+	);
 	const setSelectedNodeId = useAstrolabeStore((s) => s.setSelectedNodeId);
+	const openDocDrawer = useAstrolabeStore((s) => s.openDocDrawer);
+	const setSimulatedFailureNodeId = useAstrolabeStore(
+		(s) => s.setSimulatedFailureNodeId,
+	);
+
+	const blastImpacts = useMemo(() => {
+		if (!topology) return new Map();
+		return computeBlastRadius(
+			topology.nodes,
+			topology.edges,
+			simulatedFailureNodeId,
+		);
+	}, [topology, simulatedFailureNodeId]);
 
 	const node = topology?.nodes.find((n) => n.id === selectedNodeId);
-	if (!node) return null;
+	if (!node || docDrawerOpen) return null;
 
-	const theme = STATUS_THEME[node.status];
-	const docHref = `/${node.doc_path}`;
+	const effectiveStatus = getEffectiveStatus(node, blastImpacts);
+	const theme = STATUS_THEME[effectiveStatus];
+	const isSimulatedOrigin = simulatedFailureNodeId === node.id;
 
 	return (
 		<aside className="cyber-panel fixed right-4 bottom-4 z-30 w-80 max-w-[calc(100vw-2rem)] rounded-xl p-4 text-xs text-cyan-50">
@@ -86,16 +109,51 @@ export function SelectionCard() {
 				</div>
 			)}
 
-			<a
-				href={docHref}
-				target="_blank"
-				rel="noreferrer"
-				className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-400/60 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
-			>
-				<FileText className="h-3.5 w-3.5" />
-				<span>Abrir {node.doc_path}</span>
-				<ExternalLink className="h-3 w-3 opacity-75" />
-			</a>
+			<div className="mt-3 flex flex-col gap-2">
+				<button
+					type="button"
+					onClick={() => openDocDrawer(node.id, "docs")}
+					className="flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-400/65 bg-cyan-500/15 px-3 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
+				>
+					<FileText className="h-3.5 w-3.5" />
+					<span>Ler {node.doc_path}</span>
+				</button>
+
+				<div className="grid grid-cols-2 gap-2">
+					<button
+						type="button"
+						onClick={() => openDocDrawer(node.id, "aiops")}
+						className="flex items-center justify-center gap-1.5 rounded-lg border border-fuchsia-400/55 bg-fuchsia-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-fuchsia-200 transition hover:bg-fuchsia-500/25"
+					>
+						<Bot className="h-3.5 w-3.5" />
+						<span>AIOps RCA</span>
+					</button>
+
+					<button
+						type="button"
+						onClick={() =>
+							setSimulatedFailureNodeId(isSimulatedOrigin ? null : node.id)
+						}
+						className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition ${
+							isSimulatedOrigin
+								? "border-emerald-400/70 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+								: "border-rose-400/65 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+						}`}
+					>
+						{isSimulatedOrigin ? (
+							<>
+								<RotateCcw className="h-3.5 w-3.5" />
+								<span>Restaurar</span>
+							</>
+						) : (
+							<>
+								<Flame className="h-3.5 w-3.5" />
+								<span>Simular Queda</span>
+							</>
+						)}
+					</button>
+				</div>
+			</div>
 		</aside>
 	);
 }

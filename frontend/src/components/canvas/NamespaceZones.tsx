@@ -4,6 +4,7 @@ import type { ServiceNode } from "../../types/topology";
 
 interface NamespaceZonesProps {
 	nodes: ServiceNode[];
+	activeNamespace: string | null;
 }
 
 interface ZoneBox {
@@ -12,10 +13,15 @@ interface ZoneBox {
 	centerZ: number;
 	width: number;
 	depth: number;
+	labelX: number;
+	labelZ: number;
 	borderPoints: [number, number, number][];
 }
 
-export function NamespaceZones({ nodes }: NamespaceZonesProps) {
+export function NamespaceZones({
+	nodes,
+	activeNamespace,
+}: NamespaceZonesProps) {
 	const zones = useMemo<ZoneBox[]>(() => {
 		const grouped = new Map<string, ServiceNode[]>();
 		for (const node of nodes) {
@@ -38,7 +44,7 @@ export function NamespaceZones({ nodes }: NamespaceZonesProps) {
 				maxZ = Math.max(maxZ, n.position[2]);
 			}
 
-			const pad = 2.0;
+			const pad = 1.9;
 			const x1 = minX - pad;
 			const x2 = maxX + pad;
 			const z1 = minZ - pad;
@@ -50,6 +56,9 @@ export function NamespaceZones({ nodes }: NamespaceZonesProps) {
 				centerZ: (z1 + z2) / 2,
 				width: x2 - x1,
 				depth: z2 - z1,
+				// Canto superior esquerdo da zona (estilo diagrama arquitetural, livre de blocos e rotulos)
+				labelX: x1 + 0.15,
+				labelZ: z1 + 0.15,
 				borderPoints: [
 					[x1, 0.02, z1],
 					[x2, 0.02, z1],
@@ -65,47 +74,51 @@ export function NamespaceZones({ nodes }: NamespaceZonesProps) {
 
 	return (
 		<group>
-			{zones.map((zone) => (
-				<group key={zone.name}>
-					<mesh
-						rotation={[-Math.PI / 2, 0, 0]}
-						position={[zone.centerX, 0.01, zone.centerZ]}
-					>
-						<planeGeometry args={[zone.width, zone.depth]} />
-						<meshBasicMaterial
-							color="#00f0ff"
+			{zones.map((zone) => {
+				const isDimmed =
+					activeNamespace !== null && activeNamespace !== zone.name;
+				return (
+					<group key={zone.name}>
+						<mesh
+							rotation={[-Math.PI / 2, 0, 0]}
+							position={[zone.centerX, 0.01, zone.centerZ]}
+						>
+							<planeGeometry args={[zone.width, zone.depth]} />
+							<meshBasicMaterial
+								color="#00f0ff"
+								transparent
+								opacity={isDimmed ? 0.015 : 0.045}
+								depthWrite={false}
+							/>
+						</mesh>
+						<Line
+							points={zone.borderPoints}
+							color="#00d9ff"
+							lineWidth={1}
+							dashed
+							dashSize={0.45}
+							gapSize={0.28}
 							transparent
-							opacity={0.04}
-							depthWrite={false}
+							opacity={isDimmed ? 0.12 : 0.38}
 						/>
-					</mesh>
-					<Line
-						points={zone.borderPoints}
-						color="#00d9ff"
-						lineWidth={1}
-						dashed
-						dashSize={0.45}
-						gapSize={0.28}
-						transparent
-						opacity={0.34}
-					/>
-					<Html
-						position={[
-							zone.centerX - zone.width / 2 + 0.3,
-							0.06,
-							zone.centerZ - zone.depth / 2 + 0.35,
-						]}
-						transform
-						rotation={[-Math.PI / 2, 0, 0]}
-						distanceFactor={16}
-						style={{ pointerEvents: "none" }}
-					>
-						<div className="whitespace-nowrap rounded border border-cyan-400/35 bg-[#061124]/80 px-2 py-0.5 text-[10px] tracking-[0.2em] text-cyan-300/80 uppercase">
-							{`ns // ${zone.name}`}
-						</div>
-					</Html>
-				</group>
-			))}
+						<Html
+							position={[zone.labelX, 0.06, zone.labelZ]}
+							zIndexRange={[10, 0]}
+							style={{ pointerEvents: "none" }}
+						>
+							<div
+								className={`whitespace-nowrap rounded border px-2 py-0.5 text-[10px] font-semibold tracking-[0.16em] uppercase transition-opacity ${
+									isDimmed
+										? "border-cyan-400/15 bg-[#061124]/45 text-cyan-400/35"
+										: "border-cyan-400/50 bg-[#050d1e]/90 text-cyan-300 shadow-[0_0_10px_rgba(0,240,255,0.18)]"
+								}`}
+							>
+								{`NS // ${zone.name}`}
+							</div>
+						</Html>
+					</group>
+				);
+			})}
 		</group>
 	);
 }

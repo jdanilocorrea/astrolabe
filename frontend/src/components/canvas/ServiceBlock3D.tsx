@@ -2,27 +2,40 @@ import { Html } from "@react-three/drei";
 import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { ServiceNode } from "../../types/topology";
+import type {
+	ServiceNode,
+	ServiceStatus,
+	ViewMode,
+} from "../../types/topology";
+import type { BlastImpact } from "../../utils/blastRadius";
 import { STATUS_THEME } from "./statusTheme";
 
 interface ServiceBlock3DProps {
 	node: ServiceNode;
+	effectiveStatus: ServiceStatus;
+	blastImpact?: BlastImpact;
+	viewMode: ViewMode;
 	isHovered: boolean;
 	isSelected: boolean;
 	isDimmed: boolean;
+	showTooltip: boolean;
 	onHoverChange: (nodeId: string | null) => void;
 	onSelect: (nodeId: string) => void;
 }
 
 export function ServiceBlock3D({
 	node,
+	effectiveStatus,
+	blastImpact,
+	viewMode,
 	isHovered,
 	isSelected,
 	isDimmed,
+	showTooltip,
 	onHoverChange,
 	onSelect,
 }: ServiceBlock3DProps) {
-	const theme = STATUS_THEME[node.status];
+	const theme = STATUS_THEME[effectiveStatus];
 	const groupRef = useRef<THREE.Group | null>(null);
 	const borderMatRef = useRef<THREE.LineBasicMaterial | null>(null);
 	const auraMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
@@ -93,9 +106,11 @@ export function ServiceBlock3D({
 		onSelect(node.id);
 	};
 
+	const labelPosition: [number, number, number] =
+		viewMode === "2d" ? [0, 0.15, 1.18] : [0, -0.74, 0];
+
 	return (
 		<group position={[node.position[0], 0, node.position[2]]}>
-			{/* Underglow pulsante projetado na malha quadriculada */}
 			<mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
 				<ringGeometry args={[1.05, 1.32, 4]} />
 				<meshBasicMaterial
@@ -108,7 +123,6 @@ export function ServiceBlock3D({
 				/>
 			</mesh>
 
-			{/* Bloco 3D do servico com borda neon pulsante */}
 			<group ref={groupRef} position={[0, 0.48, 0]}>
 				{/* biome-ignore lint/a11y/noStaticElementInteractions: Three.js WebGL mesh primitive */}
 				<mesh
@@ -124,11 +138,10 @@ export function ServiceBlock3D({
 						metalness={0.55}
 						roughness={0.28}
 						transparent
-						opacity={isDimmed ? 0.45 : 0.92}
+						opacity={isDimmed ? 0.42 : 0.92}
 					/>
 				</mesh>
 
-				{/* Borda luminosa pulsante */}
 				<lineSegments geometry={edgesGeo}>
 					<lineBasicMaterial
 						ref={borderMatRef}
@@ -138,7 +151,6 @@ export function ServiceBlock3D({
 					/>
 				</lineSegments>
 
-				{/* Halo neon aditivo */}
 				<mesh geometry={auraGeo}>
 					<meshBasicMaterial
 						ref={auraMatRef}
@@ -150,36 +162,41 @@ export function ServiceBlock3D({
 					/>
 				</mesh>
 
-				{/* Rotulo persistente do servico (estilo grafo Obsidian) */}
-				<Html center position={[0, -0.72, 0]} style={{ pointerEvents: "none" }}>
+				{/* Rotulo persistente com zIndex abaixo do tooltip */}
+				<Html
+					center
+					position={labelPosition}
+					zIndexRange={[20, 0]}
+					style={{ pointerEvents: "none" }}
+				>
 					<div
 						className={`whitespace-nowrap rounded px-2 py-0.5 text-[11px] font-medium tracking-wide transition-opacity ${
 							isDimmed
-								? "bg-[#050914]/50 text-slate-500 opacity-45"
-								: "bg-[#050914]/85 text-cyan-100 ring-1 ring-cyan-400/25"
+								? "bg-[#050914]/65 text-slate-300/60"
+								: "bg-[#050914]/90 text-cyan-100 ring-1 ring-cyan-400/30"
 						}`}
 					>
 						{node.name}
 					</div>
 				</Html>
 
-				{/* Tooltip completo ao passar o mouse (Hover) */}
-				{isHovered && (
+				{/* Tooltip de Hover no topo da pilha (sem vazamento de rotulos de fundo) */}
+				{showTooltip && (
 					<Html
 						center
-						position={[0, 1.35, 0]}
-						zIndexRange={[100, 0]}
+						position={[0, 1.45, 0]}
+						zIndexRange={[1000, 500]}
 						style={{ pointerEvents: "none" }}
 					>
-						<div className="cyber-panel w-72 rounded-lg p-3 text-left text-xs text-cyan-50">
-							<div className="mb-2 flex items-center justify-between gap-2 border-b border-cyan-400/25 pb-1.5">
+						<div className="cyber-tooltip w-76 rounded-lg p-3 text-left text-xs text-cyan-50">
+							<div className="mb-2 flex items-center justify-between gap-2 border-b border-cyan-400/30 pb-1.5">
 								<span className="font-bold tracking-wide text-cyan-300">
 									{node.name}
 								</span>
 								<span
 									className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${theme.badgeClass}`}
 								>
-									{theme.label}
+									{blastImpact ? `${theme.label} · SIM` : theme.label}
 								</span>
 							</div>
 
@@ -210,8 +227,17 @@ export function ServiceBlock3D({
 								</div>
 							</dl>
 
-							<p className="mt-2 border-t border-cyan-400/20 pt-1.5 text-[10px] text-cyan-300/75">
-								Clique no bloco para fixar detalhes e abrir a documentação
+							{blastImpact && (
+								<p className="mt-2 rounded border border-rose-400/40 bg-rose-950/50 px-2 py-1 text-[10px] text-rose-200">
+									{blastImpact.severity === "origin"
+										? "Simulação de queda ativa neste serviço."
+										: `Impacto ${blastImpact.severity === "critical" ? "crítico" : "parcial"} propagado via ${blastImpact.causedBy}.`}
+								</p>
+							)}
+
+							<p className="mt-2 border-t border-cyan-400/20 pt-1.5 text-[10px] text-cyan-300/80">
+								Clique para inspecionar, simular queda ou abrir o Markdown
+								inline
 							</p>
 						</div>
 					</Html>
