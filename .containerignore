@@ -1,12 +1,37 @@
+# Controle de versao, CI e automacao local
 .git/
 .github/
+.vscode/
+.editorconfig
+AGENTS.md
+GEMINI.md
+README.md
+renovate.json
+justfile
+scripts/
+deploy/
+
+# Python (caches, venv e testes nao usados no runtime)
 .venv/
 backend/.venv/
 backend/.pytest_cache/
 backend/.ruff_cache/
-frontend/node_modules/
-frontend/dist/
+backend/.mypy_cache/
+backend/.ty_cache/
+backend/tests/
 **/__pycache__/
 *.pyc
+.coverage
+htmlcov/
+
+# Frontend (dependencias e build reconstruidos no stage builder)
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Segredos locais, backups temporarios e metadados de SO
 .env
 .env.*
+*.bak.*
+.DS_Store
+Thumbs.db
