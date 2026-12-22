@@ -5,10 +5,8 @@ Wants=network-online.target
 
 [Container]
 ContainerName=astrolabe-api
-Image=localhost/astrolabe-api:local
-# Apos publicar no GHCR, troque a imagem acima por:
-# Image=ghcr.io/SEU_USUARIO/astrolabe-api:latest
-# AutoUpdate=registry
+Image=ghcr.io/jdanilocorrea/astrolabe-api:latest
+AutoUpdate=registry
 Network=vanguard-net
 PublishPort=127.0.0.1:8081:8081
 Environment=ASTROLABE_LIVE_PROBES=true

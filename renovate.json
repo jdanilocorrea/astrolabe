@@ -1,0 +1,52 @@
+{
+  "$schema": "[https://docs.renovatebot.com/renovate-schema.json](https://docs.renovatebot.com/renovate-schema.json)",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":semanticCommits",
+    ":dependencyDashboard"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "schedule": [
+    "before 6am on monday"
+  ],
+  "prConcurrentLimit": 4,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": [
+      "security"
+    ]
+  },
+  "packageRules": [
+    {
+      "description": "Agrupa atualizacoes de dependencias Python gerenciadas pelo uv",
+      "matchManagers": [
+        "pep621",
+        "uv"
+      ],
+      "groupName": "python-dependencies"
+    },
+    {
+      "description": "Agrupa atualizacoes de dependencias Frontend gerenciadas pelo pnpm",
+      "matchManagers": [
+        "npm"
+      ],
+      "groupName": "frontend-dependencies"
+    },
+    {
+      "description": "Mantem GitHub Actions pinadas por SHA de 40 caracteres",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "github-actions",
+      "pinDigests": true
+    },
+    {
+      "description": "Atualiza imagens base OCI nos Containerfiles",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "groupName": "container-base-images"
+    }
+  ]
+}
