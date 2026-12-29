@@ -2,7 +2,8 @@
 
 Visualizador interativo **2D/3D em WebGL** para topologias de infraestrutura DevSecOps e AIOps, com estética *Cyberpunk Neon*, painel de documentação Markdown por serviço, simulador de *Blast Radius* e suporte a **Live Ops** sobre containers Podman *rootless* (Quadlets).
 
-* **Demonstração Pública (GitHub Pages — snapshot estático sanitizado):** [https://jdanilocorrea.github.io/astrolabe/](https://jdanilocorrea.github.io/astrolabe/)
+* **Página do Projeto (GitHub Pages — snapshot estático sanitizado):** [https://jdanilocorrea.github.io/astrolabe/](https://jdanilocorrea.github.io/astrolabe/)
+* **Repositório:** [https://github.com/jdanilocorrea/astrolabe](https://github.com/jdanilocorrea/astrolabe) (`git@github.com:jdanilocorrea/astrolabe.git`)
 * **Imagens OCI Assinadas (GHCR):** `ghcr.io/jdanilocorrea/astrolabe-api:latest` e `ghcr.io/jdanilocorrea/astrolabe-ui:latest`
 
 ---
@@ -58,6 +59,25 @@ systemctl --user enable --now astrolabe-api.service astrolabe-ui.service podman-
 ```
 
 A interface fica acessível em `[http://127.0.0.1:3080](http://127.0.0.1:3080)` e o *control plane* em `[http://127.0.0.1:8081/healthz](http://127.0.0.1:8081/healthz)`.
+
+### Edge Ingress Separado (`vanguard-ingress` vs. `astrolabe-ui`)
+
+Para hospedar múltiplos projetos no mesmo host sem acoplar o roteamento externo ao servidor da aplicação, o repositório separa duas camadas Nginx *rootless* na rede `vanguard-net`:
+
+| Camada | Container | Responsabilidade |
+| :--- | :--- | :--- |
+| **Aplicação (UI interna)** | `astrolabe-ui` (`deploy/quadlets/astrolabe-ui.container`) | Serve os arquivos estáticos da SPA, aplica cabeçalhos de segurança (`CSP`, `X-Frame-Options: DENY`, `nosniff`) e faz proxy de `/api/` para `astrolabe-api:8081`. |
+| **Edge Gateway (Ingress)** | `vanguard-ingress` (`deploy/ingress/vanguard-ingress.container`) | Gateway L7 declarativo/GitOps na rede `vanguard-net` (`127.0.0.1:8080:8080`), responsável por rotear *virtual hosts* (`deploy/ingress/conf.d/*.conf`) para `astrolabe-ui:8080` e outros projetos isolados, preservando integralmente os cabeçalhos de segurança da aplicação. |
+
+```zsh
+# Validar build OCI rootless + `nginx -t` em modo ReadOnly do vanguard-ingress
+just ingress-build
+
+# Instalar e iniciar o Quadlet do Edge Gateway (porta dedicada 127.0.0.1:8080)
+just ingress-up
+```
+
+Para adicionar outro projeto na mesma rede `vanguard-net`, copie `deploy/ingress/conf.d/other-project.conf.example` para `deploy/ingress/conf.d/<projeto>.conf` e execute `just ingress-build`.
 
 ### Operação no macOS Apple Silicon (via `podman machine`)
 

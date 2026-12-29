@@ -1,34 +1,26 @@
-import { Box, Layers, RotateCcw, Zap } from "lucide-react";
+import { Box, Layers, RefreshCw, RotateCcw, Zap } from "lucide-react";
 import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
-import {
-	computeBlastRadius,
-	getEffectiveStatus,
-} from "../../utils/blastRadius";
+import { getEffectiveStatus } from "../../utils/blastRadius";
 
 export function TopBar() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const dataSource = useAstrolabeStore((s) => s.dataSource);
+	const refreshing = useAstrolabeStore((s) => s.refreshing);
 	const viewMode = useAstrolabeStore((s) => s.viewMode);
-	const simulatedFailureNodeId = useAstrolabeStore(
-		(s) => s.simulatedFailureNodeId,
-	);
+	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
+	const refreshTopology = useAstrolabeStore((s) => s.refreshTopology);
 	const toggleViewMode = useAstrolabeStore((s) => s.toggleViewMode);
 	const resetCamera = useAstrolabeStore((s) => s.resetCamera);
 
 	const counts = useMemo(() => {
 		const acc = { healthy: 0, building: 0, error: 0 };
 		if (!topology) return acc;
-		const impacts = computeBlastRadius(
-			topology.nodes,
-			topology.edges,
-			simulatedFailureNodeId,
-		);
 		for (const node of topology.nodes) {
-			acc[getEffectiveStatus(node, impacts)] += 1;
+			acc[getEffectiveStatus(node, blastImpacts)] += 1;
 		}
 		return acc;
-	}, [topology, simulatedFailureNodeId]);
+	}, [topology, blastImpacts]);
 
 	return (
 		<header className="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center px-4">
@@ -62,6 +54,22 @@ export function TopBar() {
 							{counts.error} ERR
 						</span>
 					</div>
+
+					{dataSource === "live-api" && (
+						<button
+							type="button"
+							onClick={() => void refreshTopology()}
+							disabled={refreshing}
+							className="flex items-center gap-1.5 rounded-lg border border-emerald-400/55 bg-emerald-950/50 px-2.5 py-1.5 text-xs font-semibold tracking-wider text-emerald-200 transition hover:bg-emerald-900/60 disabled:cursor-wait disabled:opacity-70"
+							title="Atualizar telemetria Live Ops agora"
+							aria-label="Atualizar telemetria Live Ops"
+						>
+							<RefreshCw
+								className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+							/>
+							<span className="hidden sm:inline">REFRESH</span>
+						</button>
+					)}
 
 					<button
 						type="button"

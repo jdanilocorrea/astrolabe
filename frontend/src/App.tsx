@@ -1,14 +1,21 @@
 import { useEffect } from "react";
 import { AstrolabeScene } from "./components/canvas/AstrolabeScene";
+import { SceneErrorBoundary } from "./components/canvas/SceneErrorBoundary";
 import { MarkdownDrawer } from "./components/docs/MarkdownDrawer";
 import { CommandPalette } from "./components/hud/CommandPalette";
 import { FilterBar } from "./components/hud/FilterBar";
+import { ProfileBadge } from "./components/hud/ProfileBadge";
+import { ProfileDrawer } from "./components/hud/ProfileDrawer";
 import { SelectionCard } from "./components/hud/SelectionCard";
 import { TopBar } from "./components/hud/TopBar";
 import { useAstrolabeStore } from "./store/useAstrolabeStore";
 
+const LIVE_POLL_INTERVAL_MS = 15_000;
+
 export function App() {
 	const loadTopology = useAstrolabeStore((s) => s.loadTopology);
+	const refreshTopology = useAstrolabeStore((s) => s.refreshTopology);
+	const dataSource = useAstrolabeStore((s) => s.dataSource);
 	const loading = useAstrolabeStore((s) => s.loading);
 	const error = useAstrolabeStore((s) => s.error);
 	const topology = useAstrolabeStore((s) => s.topology);
@@ -20,6 +27,21 @@ export function App() {
 	useEffect(() => {
 		void loadTopology();
 	}, [loadTopology]);
+
+	// Polling leve em modo Live Ops (apenas com a aba visivel)
+	useEffect(() => {
+		if (dataSource !== "live-api") return;
+
+		const intervalId = window.setInterval(() => {
+			if (document.visibilityState === "visible") {
+				void refreshTopology();
+			}
+		}, LIVE_POLL_INTERVAL_MS);
+
+		return () => {
+			window.clearInterval(intervalId);
+		};
+	}, [dataSource, refreshTopology]);
 
 	// Sincroniza estado principal na URL (Deep-Linking para portfolio/curriculo)
 	useEffect(() => {
@@ -61,14 +83,18 @@ export function App() {
 
 			{/* Isola o stacking context da cena WebGL em z-0 para nenhum <Html> invadir o HUD */}
 			<div className="relative z-0 h-full w-full">
-				<AstrolabeScene />
+				<SceneErrorBoundary>
+					<AstrolabeScene />
+				</SceneErrorBoundary>
 			</div>
 
 			<SelectionCard />
 			<MarkdownDrawer />
+			<ProfileBadge />
+			<ProfileDrawer />
 			<CommandPalette />
 
-			<div className="pointer-events-none fixed bottom-4 left-4 z-20 hidden rounded-lg border border-cyan-400/25 bg-[#050914]/80 px-3 py-1.5 text-[10px] tracking-wider text-cyan-300/75 sm:block">
+			<div className="pointer-events-none fixed bottom-4 left-1/2 z-20 hidden -translate-x-1/2 rounded-lg border border-cyan-400/25 bg-[#050914]/80 px-3 py-1.5 text-[10px] tracking-wider whitespace-nowrap text-cyan-300/75 xl:block">
 				ARRASTE: ORBITAR · SCROLL: ZOOM · CTRL+K: BUSCAR · CLIQUE: DOCS &amp;
 				BLAST RADIUS
 			</div>

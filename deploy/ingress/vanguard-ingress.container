@@ -1,0 +1,34 @@
+[Unit]
+Description=Vanguard Edge Ingress Gateway (Nginx Rootless)
+After=network-online.target astrolabe-ui.service
+Wants=network-online.target
+
+[Container]
+ContainerName=vanguard-ingress
+# Build local via `just ingress-build`. Se publicar em registry OCI no futuro,
+# troque para a referencia do registry e habilite `AutoUpdate=registry`.
+Image=localhost/vanguard-ingress:local
+Network=vanguard-net
+# Porta dedicada (nao conflita com 3080 da astrolabe-ui nem 8081 da astrolabe-api)
+PublishPort=127.0.0.1:8080:8080
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,mode=1777,size=16m
+Tmpfs=/var/cache/nginx:rw,noexec,nosuid,mode=1777,size=32m
+Tmpfs=/var/run:rw,noexec,nosuid,mode=1777,size=8m
+DropCapability=ALL
+NoNewPrivileges=true
+HealthCmd=wget -q -O /dev/null http://127.0.0.1:8080/ingress-healthz
+HealthInterval=30s
+HealthTimeout=3s
+HealthRetries=3
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+RestartSec=5s
+TimeoutStartSec=60
+MemoryMax=64M
+CPUQuota=50%
+
+[Install]
+WantedBy=default.target

@@ -18,10 +18,11 @@ py-check:
 validate:
     cd backend && uv run astrolabe-export
 
-# Quality gate completo do Frontend (Biome + TypeScript strict + Vite production build)
+# Quality gate completo do Frontend (Biome + TypeScript strict + Vitest + Vite production build)
 fe-check:
     cd frontend && pnpm run lint
     cd frontend && pnpm run typecheck
+    cd frontend && pnpm run test
     cd frontend && pnpm run build
 
 # Pina todas as GitHub Actions por SHA real de 40 chars e audita com zizmor --pedantic
@@ -84,6 +85,37 @@ quadlet-down:
     systemctl --user stop astrolabe-ui.service astrolabe-api.service || true
     rm -f "${HOME}/.config/containers/systemd/astrolabe-ui.container" \
           "${HOME}/.config/containers/systemd/astrolabe-api.container"
+    systemctl --user daemon-reload
+
+# Constroi a imagem OCI rootless do Edge Gateway vanguard-ingress e valida nginx -t em modo ReadOnly
+ingress-build:
+    podman build --format oci -f deploy/ingress/Containerfile -t localhost/vanguard-ingress:local deploy/ingress
+    podman run --rm --read-only \
+      --tmpfs /tmp:rw,noexec,nosuid,mode=1777 \
+      --tmpfs /var/cache/nginx:rw,noexec,nosuid,mode=1777 \
+      --tmpfs /var/run:rw,noexec,nosuid,mode=1777 \
+      --add-host astrolabe-ui:127.0.0.1 \
+      localhost/vanguard-ingress:local nginx -e /dev/stderr -t
+
+# Instala e inicia o Quadlet rootless do vanguard-ingress na rede vanguard-net (porta 127.0.0.1:8080)
+ingress-up: ingress-build
+    #!/usr/bin/env bash
+    set -euo pipefail
+    loginctl enable-linger "${USER}" || true
+    podman network exists vanguard-net || podman network create vanguard-net
+    mkdir -p "${HOME}/.config/containers/systemd"
+    cp deploy/ingress/vanguard-ingress.container "${HOME}/.config/containers/systemd/"
+    /usr/libexec/podman/quadlet --dryrun --user >/dev/null
+    systemctl --user daemon-reload
+    systemctl --user restart vanguard-ingress.service
+    systemctl --user --no-pager status vanguard-ingress.service
+
+# Para e remove o Quadlet local do vanguard-ingress (rollback limpo)
+ingress-down:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    systemctl --user stop vanguard-ingress.service || true
+    rm -f "${HOME}/.config/containers/systemd/vanguard-ingress.container"
     systemctl --user daemon-reload
 
 # Barreira completa antes de commits (Backend + Contrato + Frontend + Workflows SecOps)

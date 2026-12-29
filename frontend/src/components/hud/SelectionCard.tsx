@@ -1,11 +1,7 @@
 import { Bot, FileText, Flame, RotateCcw, X } from "lucide-react";
-import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
-import {
-	computeBlastRadius,
-	getEffectiveStatus,
-} from "../../utils/blastRadius";
-import { STATUS_THEME } from "../canvas/statusTheme";
+import { getEffectiveStatus } from "../../utils/blastRadius";
+import { STATUS_THEME } from "../../utils/statusTheme";
 
 export function SelectionCard() {
 	const topology = useAstrolabeStore((s) => s.topology);
@@ -14,20 +10,12 @@ export function SelectionCard() {
 	const simulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.simulatedFailureNodeId,
 	);
+	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const setSelectedNodeId = useAstrolabeStore((s) => s.setSelectedNodeId);
 	const openDocDrawer = useAstrolabeStore((s) => s.openDocDrawer);
 	const setSimulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.setSimulatedFailureNodeId,
 	);
-
-	const blastImpacts = useMemo(() => {
-		if (!topology) return new Map();
-		return computeBlastRadius(
-			topology.nodes,
-			topology.edges,
-			simulatedFailureNodeId,
-		);
-	}, [topology, simulatedFailureNodeId]);
 
 	const node = topology?.nodes.find((n) => n.id === selectedNodeId);
 	if (!node || docDrawerOpen) return null;

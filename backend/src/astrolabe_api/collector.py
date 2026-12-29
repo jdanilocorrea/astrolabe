@@ -1,5 +1,7 @@
 import asyncio
 import math
+import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -118,3 +120,62 @@ async def enrich_live_status(
         update={"mode": "live", "updated_at": datetime.now(UTC)}
     )
     return snapshot.model_copy(update={"meta": updated_meta, "nodes": updated_nodes})
+
+
+class LiveTopologyCache:
+    """Short-lived in-memory TTL cache with asyncio.Lock to protect VictoriaMetrics."""
+
+    def __init__(
+        self,
+        ttl_seconds: float = 5.0,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._ttl_seconds = max(0.0, ttl_seconds)
+        self._clock = clock
+        self._lock = asyncio.Lock()
+        self._cached_snapshot: TopologySnapshot | None = None
+        self._cached_at: float = 0.0
+
+    def _get_fresh(self) -> TopologySnapshot | None:
+        if (
+            self._cached_snapshot is not None
+            and self._ttl_seconds > 0.0
+            and (self._clock() - self._cached_at) < self._ttl_seconds
+        ):
+            return self._cached_snapshot
+        return None
+
+    async def get_or_refresh(
+        self,
+        load_snapshot: Callable[[], TopologySnapshot],
+        *,
+        timeout_seconds: float = 1.5,
+        vm_url: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> TopologySnapshot:
+        if self._ttl_seconds <= 0.0:
+            return await enrich_live_status(
+                load_snapshot(),
+                timeout_seconds=timeout_seconds,
+                vm_url=vm_url,
+                transport=transport,
+            )
+
+        cached = self._get_fresh()
+        if cached is not None:
+            return cached
+
+        async with self._lock:
+            cached = self._get_fresh()
+            if cached is not None:
+                return cached
+
+            enriched = await enrich_live_status(
+                load_snapshot(),
+                timeout_seconds=timeout_seconds,
+                vm_url=vm_url,
+                transport=transport,
+            )
+            self._cached_snapshot = enriched
+            self._cached_at = self._clock()
+            return enriched
