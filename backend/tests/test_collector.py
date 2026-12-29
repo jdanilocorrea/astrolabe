@@ -2,7 +2,7 @@ import asyncio
 
 import httpx
 
-from astrolabe_api.collector import enrich_live_status
+from astrolabe_api.collector import LiveTopologyCache, enrich_live_status
 from astrolabe_api.schemas import TopologySnapshot
 
 
@@ -99,3 +99,100 @@ def test_enrich_live_status_handles_network_errors_without_crashing() -> None:
     # Fallback de metricas preservado quando VictoriaMetrics esta inacessivel
     assert nodes_by_id["vanguard-api"].metrics.rps == 1.0
     assert nodes_by_id["vanguard-api"].metrics.p95_ms == 10.0
+
+
+def test_live_topology_cache_reuses_snapshot_within_ttl_and_expires() -> None:
+    now = [100.0]
+    load_calls = 0
+    http_calls = 0
+
+    def load_snapshot() -> TopologySnapshot:
+        nonlocal load_calls
+        load_calls += 1
+        return _sample_snapshot()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal http_calls
+        http_calls += 1
+        if request.url.host == "vanguard-vm":
+            return httpx.Response(
+                200,
+                json={"status": "success", "data": {"result": [{"value": [0, "12.5"]}]}},
+            )
+        return httpx.Response(200)
+
+    cache = LiveTopologyCache(ttl_seconds=5.0, clock=lambda: now[0])
+    transport = httpx.MockTransport(handler)
+
+    async def scenario() -> tuple[TopologySnapshot, TopologySnapshot, TopologySnapshot]:
+        first = await cache.get_or_refresh(
+            load_snapshot,
+            vm_url="http://vanguard-vm:8428",
+            transport=transport,
+        )
+        now[0] = 104.9
+        second = await cache.get_or_refresh(
+            load_snapshot,
+            vm_url="http://vanguard-vm:8428",
+            transport=transport,
+        )
+        now[0] = 105.0
+        third = await cache.get_or_refresh(
+            load_snapshot,
+            vm_url="http://vanguard-vm:8428",
+            transport=transport,
+        )
+        return first, second, third
+
+    first, second, third = asyncio.run(scenario())
+
+    assert first is second
+    assert third is not first
+    assert load_calls == 2
+    # 2 nos sondados + 3 queries PromQL por coleta = 5 requests por coleta
+    assert http_calls == 10
+
+
+def test_live_topology_cache_coalesces_concurrent_requests() -> None:
+    load_calls = 0
+    http_calls = 0
+
+    def load_snapshot() -> TopologySnapshot:
+        nonlocal load_calls
+        load_calls += 1
+        return _sample_snapshot()
+
+    async def slow_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal http_calls
+        http_calls += 1
+        await asyncio.sleep(0.02)
+        if request.url.host == "vanguard-vm":
+            return httpx.Response(
+                200,
+                json={"status": "success", "data": {"result": [{"value": [0, "7.0"]}]}},
+            )
+        return httpx.Response(200)
+
+    cache = LiveTopologyCache(ttl_seconds=5.0)
+    transport = httpx.MockTransport(slow_handler)
+
+    async def burst() -> list[TopologySnapshot]:
+        return list(
+            await asyncio.gather(
+                *(
+                    cache.get_or_refresh(
+                        load_snapshot,
+                        vm_url="http://vanguard-vm:8428",
+                        transport=transport,
+                    )
+                    for _ in range(5)
+                )
+            )
+        )
+
+    results = asyncio.run(burst())
+
+    assert len(results) == 5
+    assert all(item is results[0] for item in results)
+    assert load_calls == 1
+    assert http_calls == 5

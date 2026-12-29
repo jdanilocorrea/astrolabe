@@ -9,7 +9,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from astrolabe_api.collector import enrich_live_status
+from astrolabe_api.collector import LiveTopologyCache
 from astrolabe_api.config import Settings
 from astrolabe_api.loader import load_topology, read_doc_by_slug
 from astrolabe_api.schemas import DocumentResponse, TopologySnapshot
@@ -35,6 +35,7 @@ def _configure_logging(level: str) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the FastAPI Control Plane instance with explicit settings."""
     cfg = settings or Settings()
+    live_cache = LiveTopologyCache(ttl_seconds=cfg.live_cache_ttl_seconds)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
@@ -47,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             node_count=len(snapshot.nodes),
             edge_count=len(snapshot.edges),
             live_probes=cfg.live_probes,
+            live_cache_ttl_seconds=cfg.live_cache_ttl_seconds,
             vm_enabled=bool(cfg.vm_url),
         )
         yield
@@ -72,14 +74,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @application.get("/api/topology", response_model=TopologySnapshot)
     async def get_topology() -> TopologySnapshot:
-        snapshot = load_topology(cfg.topology_file, cfg.docs_dir)
         if cfg.live_probes:
-            return await enrich_live_status(
-                snapshot,
+            return await live_cache.get_or_refresh(
+                lambda: load_topology(cfg.topology_file, cfg.docs_dir),
                 timeout_seconds=cfg.probe_timeout_seconds,
                 vm_url=cfg.vm_url,
             )
-        return snapshot
+        return load_topology(cfg.topology_file, cfg.docs_dir)
 
     @application.get("/api/docs/{slug}", response_model=DocumentResponse)
     async def get_doc(slug: str) -> DocumentResponse:

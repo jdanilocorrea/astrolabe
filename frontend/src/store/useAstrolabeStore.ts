@@ -5,13 +5,23 @@ import type {
 	TopologySnapshot,
 	ViewMode,
 } from "../types/topology";
+import { type BlastImpact, computeBlastRadius } from "../utils/blastRadius";
 
 export type DrawerTab = "docs" | "aiops";
+
+function deriveBlastImpacts(
+	topology: TopologySnapshot | null,
+	failedNodeId: string | null,
+): Map<string, BlastImpact> {
+	if (!topology) return new Map();
+	return computeBlastRadius(topology.nodes, topology.edges, failedNodeId);
+}
 
 interface AstrolabeState {
 	topology: TopologySnapshot | null;
 	dataSource: "live-api" | "static-snapshot" | null;
 	loading: boolean;
+	refreshing: boolean;
 	error: string | null;
 
 	viewMode: ViewMode;
@@ -21,6 +31,9 @@ interface AstrolabeState {
 	// Drawer Markdown + AIOps
 	docDrawerOpen: boolean;
 	drawerTab: DrawerTab;
+
+	// Drawer de Perfil & Curriculo (Portfolio)
+	profileDrawerOpen: boolean;
 
 	// Filtros combinados
 	statusFilters: ServiceStatus[];
@@ -34,8 +47,10 @@ interface AstrolabeState {
 
 	// Simulador de Blast Radius (Caos Controlado)
 	simulatedFailureNodeId: string | null;
+	blastImpacts: Map<string, BlastImpact>;
 
 	loadTopology: () => Promise<void>;
+	refreshTopology: () => Promise<void>;
 	hydrateFromUrl: () => void;
 	setViewMode: (mode: ViewMode) => void;
 	toggleViewMode: () => void;
@@ -44,6 +59,9 @@ interface AstrolabeState {
 	openDocDrawer: (nodeId?: string, tab?: DrawerTab) => void;
 	closeDocDrawer: () => void;
 	setDrawerTab: (tab: DrawerTab) => void;
+	openProfileDrawer: () => void;
+	closeProfileDrawer: () => void;
+	toggleProfileDrawer: () => void;
 	toggleStatusFilter: (status: ServiceStatus) => void;
 	setNamespaceFilter: (namespace: string | null) => void;
 	setCloudFilter: (cloud: string | null) => void;
@@ -58,6 +76,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	topology: null,
 	dataSource: null,
 	loading: true,
+	refreshing: false,
 	error: null,
 
 	viewMode: "3d",
@@ -66,6 +85,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 
 	docDrawerOpen: false,
 	drawerTab: "docs",
+	profileDrawerOpen: false,
 
 	statusFilters: [],
 	namespaceFilter: null,
@@ -76,12 +96,18 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	cameraMoveTick: 0,
 
 	simulatedFailureNodeId: null,
+	blastImpacts: new Map(),
 
 	loadTopology: async () => {
 		set({ loading: true, error: null });
 		try {
 			const { snapshot, source } = await fetchTopology();
-			set({ topology: snapshot, dataSource: source, loading: false });
+			set((s) => ({
+				topology: snapshot,
+				dataSource: source,
+				blastImpacts: deriveBlastImpacts(snapshot, s.simulatedFailureNodeId),
+				loading: false,
+			}));
 			get().hydrateFromUrl();
 		} catch (err) {
 			const message =
@@ -89,6 +115,25 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 					? err.message
 					: "Erro inesperado ao carregar topologia";
 			set({ error: message, loading: false });
+		}
+	},
+
+	refreshTopology: async () => {
+		const { refreshing, loading, dataSource } = get();
+		if (refreshing || loading || dataSource !== "live-api") return;
+
+		set({ refreshing: true });
+		try {
+			const { snapshot, source } = await fetchTopology({ liveOnly: true });
+			set((s) => ({
+				topology: snapshot,
+				dataSource: source,
+				blastImpacts: deriveBlastImpacts(snapshot, s.simulatedFailureNodeId),
+				refreshing: false,
+			}));
+		} catch {
+			// Preserva o ultimo snapshot valido na cena em falhas transitorias de rede
+			set({ refreshing: false });
 		}
 	},
 
@@ -141,12 +186,35 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 		set((s) => ({
 			selectedNodeId: nodeId ?? s.selectedNodeId,
 			docDrawerOpen: true,
+			profileDrawerOpen: false,
 			drawerTab: tab,
 			hoveredNodeId: null,
 		})),
 
 	closeDocDrawer: () => set({ docDrawerOpen: false }),
 	setDrawerTab: (drawerTab) => set({ drawerTab }),
+
+	openProfileDrawer: () =>
+		set({
+			profileDrawerOpen: true,
+			docDrawerOpen: false,
+			searchOpen: false,
+			hoveredNodeId: null,
+		}),
+
+	closeProfileDrawer: () => set({ profileDrawerOpen: false }),
+
+	toggleProfileDrawer: () =>
+		set((s) =>
+			s.profileDrawerOpen
+				? { profileDrawerOpen: false }
+				: {
+						profileDrawerOpen: true,
+						docDrawerOpen: false,
+						searchOpen: false,
+						hoveredNodeId: null,
+					},
+		),
 
 	toggleStatusFilter: (status) =>
 		set((s) => ({
@@ -160,7 +228,11 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	clearFilters: () =>
 		set({ statusFilters: [], namespaceFilter: null, cloudFilter: null }),
 
-	setSearchOpen: (searchOpen) => set({ searchOpen }),
+	setSearchOpen: (searchOpen) =>
+		set((s) => ({
+			searchOpen,
+			profileDrawerOpen: searchOpen ? false : s.profileDrawerOpen,
+		})),
 
 	focusNode: (nodeId, openDrawer = false) => {
 		const node = get().topology?.nodes.find((n) => n.id === nodeId);
@@ -171,13 +243,17 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 			hoveredNodeId: null,
 			searchOpen: false,
 			docDrawerOpen: openDrawer ? true : s.docDrawerOpen,
+			profileDrawerOpen: openDrawer ? false : s.profileDrawerOpen,
 			cameraFocusPoint: node.position,
 			cameraMoveTick: s.cameraMoveTick + 1,
 		}));
 	},
 
 	setSimulatedFailureNodeId: (simulatedFailureNodeId) =>
-		set({ simulatedFailureNodeId }),
+		set((s) => ({
+			simulatedFailureNodeId,
+			blastImpacts: deriveBlastImpacts(s.topology, simulatedFailureNodeId),
+		})),
 
 	resetCamera: () =>
 		set((s) => ({

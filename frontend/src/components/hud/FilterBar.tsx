@@ -1,30 +1,7 @@
 import { Filter, Flame, RotateCcw, Search, X } from "lucide-react";
 import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
-import type { ServiceStatus } from "../../types/topology";
-import { computeBlastRadius } from "../../utils/blastRadius";
-
-const STATUS_OPTIONS: {
-	value: ServiceStatus;
-	label: string;
-	activeClass: string;
-}[] = [
-	{
-		value: "healthy",
-		label: "HEALTHY",
-		activeClass: "border-emerald-400 bg-emerald-500/25 text-emerald-200",
-	},
-	{
-		value: "building",
-		label: "BUILDING",
-		activeClass: "border-yellow-300 bg-yellow-400/20 text-yellow-100",
-	},
-	{
-		value: "error",
-		label: "ERROR",
-		activeClass: "border-rose-400 bg-rose-500/25 text-rose-100",
-	},
-];
+import { SERVICE_STATUS_ORDER, STATUS_THEME } from "../../utils/statusTheme";
 
 export function FilterBar() {
 	const topology = useAstrolabeStore((s) => s.topology);
@@ -34,6 +11,7 @@ export function FilterBar() {
 	const simulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.simulatedFailureNodeId,
 	);
+	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const toggleStatusFilter = useAstrolabeStore((s) => s.toggleStatusFilter);
 	const setNamespaceFilter = useAstrolabeStore((s) => s.setNamespaceFilter);
 	const setCloudFilter = useAstrolabeStore((s) => s.setCloudFilter);
@@ -43,27 +21,21 @@ export function FilterBar() {
 		(s) => s.setSimulatedFailureNodeId,
 	);
 
-	const { namespaces, clouds, affectedCount } = useMemo(() => {
+	const { namespaces, clouds } = useMemo(() => {
 		const ns = new Set<string>();
 		const cl = new Set<string>();
 		for (const node of topology?.nodes ?? []) {
 			ns.add(node.namespace);
 			cl.add(node.cloud);
 		}
-		const impacts = topology
-			? computeBlastRadius(
-					topology.nodes,
-					topology.edges,
-					simulatedFailureNodeId,
-				)
-			: new Map();
 
 		return {
 			namespaces: Array.from(ns).sort(),
 			clouds: Array.from(cl).sort(),
-			affectedCount: Math.max(0, impacts.size - 1),
 		};
-	}, [topology, simulatedFailureNodeId]);
+	}, [topology]);
+
+	const affectedCount = Math.max(0, blastImpacts.size - 1);
 
 	const hasFilters =
 		statusFilters.length > 0 ||
@@ -81,20 +53,21 @@ export function FilterBar() {
 						</span>
 
 						<div className="flex items-center gap-1">
-							{STATUS_OPTIONS.map((opt) => {
-								const active = statusFilters.includes(opt.value);
+							{SERVICE_STATUS_ORDER.map((status) => {
+								const theme = STATUS_THEME[status];
+								const active = statusFilters.includes(status);
 								return (
 									<button
-										key={opt.value}
+										key={status}
 										type="button"
-										onClick={() => toggleStatusFilter(opt.value)}
+										onClick={() => toggleStatusFilter(status)}
 										className={`rounded border px-2 py-0.5 text-[10px] font-semibold transition ${
 											active
-												? opt.activeClass
+												? theme.filterActiveClass
 												: "border-cyan-400/25 bg-slate-950/60 text-slate-400 hover:text-cyan-200"
 										}`}
 									>
-										{opt.label}
+										{theme.label}
 									</button>
 								);
 							})}
@@ -154,9 +127,9 @@ export function FilterBar() {
 				</div>
 			</div>
 
-			{/* Banner de simulacao no rodape central (nunca empurra o topo nem colide com o Drawer) */}
+			{/* Banner de simulacao no rodape central (nunca empurra o topo nem colide com Badge/Drawer) */}
 			{simulatedFailureNodeId && (
-				<div className="pointer-events-none fixed inset-x-0 bottom-12 z-30 flex justify-center px-4">
+				<div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 sm:bottom-16">
 					<div className="pointer-events-auto flex w-full max-w-3xl items-center justify-between gap-3 rounded-lg border border-rose-400/80 bg-rose-950/90 px-3.5 py-2 text-[11px] text-rose-100 shadow-[0_0_24px_rgba(255,31,82,0.4)] backdrop-blur-md">
 						<div className="flex items-center gap-2">
 							<Flame className="h-4 w-4 shrink-0 animate-pulse text-rose-300" />

@@ -1,18 +1,13 @@
 import { Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
-import {
-	computeBlastRadius,
-	getEffectiveStatus,
-} from "../../utils/blastRadius";
-import { STATUS_THEME } from "../canvas/statusTheme";
+import { getEffectiveStatus } from "../../utils/blastRadius";
+import { STATUS_THEME } from "../../utils/statusTheme";
 
 export function CommandPalette() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const searchOpen = useAstrolabeStore((s) => s.searchOpen);
-	const simulatedFailureNodeId = useAstrolabeStore(
-		(s) => s.simulatedFailureNodeId,
-	);
+	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const setSearchOpen = useAstrolabeStore((s) => s.setSearchOpen);
 	const focusNode = useAstrolabeStore((s) => s.focusNode);
 
@@ -39,18 +34,13 @@ export function CommandPalette() {
 		}
 	}, [searchOpen]);
 
-	const { results, blastImpacts } = useMemo(() => {
-		if (!topology) return { results: [], blastImpacts: new Map() };
-		const impacts = computeBlastRadius(
-			topology.nodes,
-			topology.edges,
-			simulatedFailureNodeId,
-		);
+	const results = useMemo(() => {
+		if (!topology) return [];
 		const term = query.trim().toLowerCase();
 
-		const matched = topology.nodes.filter((node) => {
+		return topology.nodes.filter((node) => {
 			if (!term) return true;
-			const effStatus = getEffectiveStatus(node, impacts);
+			const effStatus = getEffectiveStatus(node, blastImpacts);
 			return [
 				node.name,
 				node.host,
@@ -63,9 +53,7 @@ export function CommandPalette() {
 				.toLowerCase()
 				.includes(term);
 		});
-
-		return { results: matched, blastImpacts: impacts };
-	}, [topology, query, simulatedFailureNodeId]);
+	}, [topology, query, blastImpacts]);
 
 	if (!searchOpen) return null;
 

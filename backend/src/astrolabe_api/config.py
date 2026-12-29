@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     repo_root: Path = Field(default_factory=_default_repo_root)
     live_probes: bool = False
     probe_timeout_seconds: float = 1.5
+    live_cache_ttl_seconds: float = Field(default=5.0, ge=0.0)
     vm_url: str | None = None
     cors_origins: list[str] = Field(
         default_factory=lambda: [

@@ -5,6 +5,10 @@ export interface LoadedTopology {
 	source: "live-api" | "static-snapshot";
 }
 
+export interface FetchTopologyOptions {
+	liveOnly?: boolean;
+}
+
 async function fetchWithTimeout(
 	url: string,
 	timeoutMs: number,
@@ -14,6 +18,7 @@ async function fetchWithTimeout(
 	try {
 		return await fetch(url, {
 			signal: controller.signal,
+			cache: "no-store",
 			headers: { Accept: "application/json" },
 		});
 	} finally {
@@ -21,20 +26,31 @@ async function fetchWithTimeout(
 	}
 }
 
-export async function fetchTopology(): Promise<LoadedTopology> {
+export async function fetchTopology(
+	options: FetchTopologyOptions = {},
+): Promise<LoadedTopology> {
 	const dataMode = import.meta.env.VITE_DATA_MODE ?? "auto";
+	const liveOnly = options.liveOnly ?? false;
 
-	if (dataMode !== "static") {
+	if (liveOnly || dataMode !== "static") {
 		const apiBase = import.meta.env.VITE_API_BASE_URL ?? "";
 		const apiUrl = `${apiBase}/api/topology`;
 
 		try {
-			const liveResp = await fetchWithTimeout(apiUrl, 1500);
+			const liveResp = await fetchWithTimeout(apiUrl, liveOnly ? 2500 : 1500);
 			if (liveResp.ok) {
 				const snapshot = (await liveResp.json()) as TopologySnapshot;
 				return { snapshot, source: "live-api" };
 			}
-		} catch {
+			if (liveOnly) {
+				throw new Error(
+					`Falha ao atualizar topologia live (HTTP ${liveResp.status})`,
+				);
+			}
+		} catch (err) {
+			if (liveOnly) {
+				throw err;
+			}
 			// Fallback silencioso para o modo Public Showcase (snapshot estatico sanitizado)
 		}
 	}

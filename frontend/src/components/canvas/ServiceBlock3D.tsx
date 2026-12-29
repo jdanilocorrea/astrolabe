@@ -8,7 +8,7 @@ import type {
 	ViewMode,
 } from "../../types/topology";
 import type { BlastImpact } from "../../utils/blastRadius";
-import { STATUS_THEME } from "./statusTheme";
+import { STATUS_THEME } from "../../utils/statusTheme";
 
 interface ServiceBlock3DProps {
 	node: ServiceNode;
@@ -53,6 +53,7 @@ export function ServiceBlock3D({
 			coreGeo.dispose();
 			edgesGeo.dispose();
 			auraGeo.dispose();
+			document.body.style.cursor = "auto";
 		};
 	}, [coreGeo, edgesGeo, auraGeo]);
 

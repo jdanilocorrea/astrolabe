@@ -1,0 +1,17 @@
+# syntax=docker/dockerfile:1.7
+FROM docker.io/library/alpine:3.24 AS runtime
+
+RUN apk upgrade --no-cache && \
+    apk add --no-cache nginx && \
+    rm -rf /etc/nginx/http.d /etc/nginx/conf.d && \
+    mkdir -p /etc/nginx/conf.d /var/cache/nginx /var/log/nginx /var/run && \
+    ln -sf /dev/stdout /var/log/nginx/access.log && \
+    ln -sf /dev/stderr /var/log/nginx/error.log
+
+COPY --chown=10001:10001 nginx.conf /etc/nginx/nginx.conf
+COPY --chown=10001:10001 conf.d/*.conf /etc/nginx/conf.d/
+
+USER 10001:10001
+EXPOSE 8080
+
+CMD ["nginx", "-e", "/dev/stderr", "-g", "daemon off;"]
