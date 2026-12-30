@@ -91,6 +91,31 @@ export function SelectionCard() {
 				</div>
 			</div>
 
+			{node.slo && (
+				<div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-cyan-400/25 bg-[#061124]/85 px-2.5 py-1.5 text-[10px]">
+					<div className="text-slate-300">
+						<span className="font-semibold text-cyan-200">
+							SLO {node.slo.availability_target}%
+						</span>
+						<span className="text-slate-400">
+							{" "}
+							· p95 ≤ {node.slo.latency_p95_target_ms}ms
+						</span>
+					</div>
+					<span
+						className={`rounded border px-1.5 py-0.5 font-semibold ${
+							node.slo.error_budget_remaining_pct >= 50
+								? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
+								: node.slo.error_budget_remaining_pct >= 20
+									? "border-yellow-300/60 bg-yellow-400/15 text-yellow-200"
+									: "border-rose-400/65 bg-rose-500/20 text-rose-200"
+						}`}
+					>
+						Budget {node.slo.error_budget_remaining_pct}%
+					</span>
+				</div>
+			)}
+
 			{node.tags.length > 0 && (
 				<div className="mt-3 flex flex-wrap gap-1">
 					{node.tags.map((tag) => {

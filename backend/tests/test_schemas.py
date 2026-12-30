@@ -67,3 +67,45 @@ def test_rejects_path_traversal_in_doc_path() -> None:
 
     with pytest.raises(ValidationError):
         TopologySnapshot.model_validate(payload)
+
+
+def test_accepts_slo_and_runbook_while_excluding_probe_url() -> None:
+    payload = _base_payload()
+    payload["nodes"][0]["slo"] = {
+        "availability_target": 99.9,
+        "latency_p95_target_ms": 50.0,
+        "error_budget_remaining_pct": 94.5,
+        "window": "30d",
+    }
+    payload["nodes"][0]["runbook"] = {
+        "title": "Triagem de Latencia",
+        "severity": "sev1",
+        "steps": ["Verificar /readyz", "Checar p95 no VictoriaMetrics"],
+    }
+
+    snapshot = TopologySnapshot.model_validate(payload)
+    dumped = snapshot.model_dump(mode="json")
+
+    assert dumped["nodes"][0]["slo"]["availability_target"] == 99.9
+    assert dumped["nodes"][0]["runbook"]["severity"] == "sev1"
+    assert "probe_url" not in dumped["nodes"][0]
+
+
+def test_rejects_invalid_slo_error_budget_and_empty_runbook() -> None:
+    payload_bad_slo = _base_payload()
+    payload_bad_slo["nodes"][0]["slo"] = {
+        "availability_target": 99.9,
+        "latency_p95_target_ms": 50.0,
+        "error_budget_remaining_pct": 120.0,
+    }
+    with pytest.raises(ValidationError):
+        TopologySnapshot.model_validate(payload_bad_slo)
+
+    payload_bad_runbook = _base_payload()
+    payload_bad_runbook["nodes"][0]["runbook"] = {
+        "title": "Vazio",
+        "severity": "sev2",
+        "steps": [],
+    }
+    with pytest.raises(ValidationError):
+        TopologySnapshot.model_validate(payload_bad_runbook)

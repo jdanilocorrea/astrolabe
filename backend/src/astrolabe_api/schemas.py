@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, model_validator
 ServiceStatus = Literal["healthy", "building", "error"]
 EdgeDirection = Literal["unidirectional", "bidirectional"]
 TopologyMode = Literal["snapshot", "live"]
+IncidentSeverity = Literal["sev1", "sev2", "sev3"]
 Position3D = tuple[float, float, float]
 
 
@@ -26,6 +27,23 @@ class AIOpsHint(BaseModel):
     model: str = Field(default="gemini-3.8-flash", min_length=1, max_length=80)
 
 
+class ServiceSLO(BaseModel):
+    """SLI/SLO targets and remaining Error Budget for SRE governance."""
+
+    availability_target: float = Field(ge=0.0, le=100.0)
+    latency_p95_target_ms: float = Field(gt=0.0)
+    error_budget_remaining_pct: float = Field(ge=0.0, le=100.0)
+    window: str = Field(default="30d", min_length=1, max_length=16)
+
+
+class IncidentRunbook(BaseModel):
+    """Read-only SRE triage and mitigation checklist for a service."""
+
+    title: str = Field(min_length=1, max_length=120)
+    severity: IncidentSeverity = "sev2"
+    steps: list[str] = Field(min_length=1, max_length=8)
+
+
 class ServiceNode(BaseModel):
     """Single 3D service block in the Astrolabe graph."""
 
@@ -39,6 +57,8 @@ class ServiceNode(BaseModel):
     position: Position3D
     tags: list[str] = Field(default_factory=list)
     metrics: NodeMetrics = Field(default_factory=NodeMetrics)
+    slo: ServiceSLO | None = None
+    runbook: IncidentRunbook | None = None
     aiops_rca: AIOpsHint | None = None
     # Excluido automaticamente da serializacao JSON (nunca vaza no modo publico)
     probe_url: str | None = Field(default=None, exclude=True)

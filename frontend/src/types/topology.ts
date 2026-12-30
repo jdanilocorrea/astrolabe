@@ -1,6 +1,7 @@
 export type ServiceStatus = "healthy" | "building" | "error";
 export type EdgeDirection = "unidirectional" | "bidirectional";
 export type TopologyMode = "snapshot" | "live";
+export type IncidentSeverity = "sev1" | "sev2" | "sev3";
 export type ViewMode = "3d" | "2d";
 
 export interface NodeMetrics {
@@ -16,6 +17,19 @@ export interface AIOpsHint {
 	model: string;
 }
 
+export interface ServiceSLO {
+	availability_target: number;
+	latency_p95_target_ms: number;
+	error_budget_remaining_pct: number;
+	window: string;
+}
+
+export interface IncidentRunbook {
+	title: string;
+	severity: IncidentSeverity;
+	steps: string[];
+}
+
 export interface ServiceNode {
 	id: string;
 	name: string;
@@ -27,6 +41,8 @@ export interface ServiceNode {
 	position: [number, number, number];
 	tags: string[];
 	metrics: NodeMetrics;
+	slo?: ServiceSLO | null;
+	runbook?: IncidentRunbook | null;
 	aiops_rca: AIOpsHint | null;
 }
 
