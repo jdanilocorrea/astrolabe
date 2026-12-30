@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { AstrolabeScene } from "./components/canvas/AstrolabeScene";
 import { SceneErrorBoundary } from "./components/canvas/SceneErrorBoundary";
 import { MarkdownDrawer } from "./components/docs/MarkdownDrawer";
+import { ActionRail } from "./components/hud/ActionRail";
 import { CommandPalette } from "./components/hud/CommandPalette";
 import { FilterBar } from "./components/hud/FilterBar";
 import { GuidedTourOverlay } from "./components/hud/GuidedTourOverlay";
@@ -90,6 +91,7 @@ export function App() {
 				</SceneErrorBoundary>
 			</div>
 
+			<ActionRail />
 			<SelectionCard />
 			<GuidedTourOverlay />
 			<MarkdownDrawer />
