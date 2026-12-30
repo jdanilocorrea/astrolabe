@@ -1,4 +1,11 @@
-import { Box, Layers, RefreshCw, RotateCcw, Zap } from "lucide-react";
+import {
+	Box,
+	Layers,
+	RefreshCw,
+	RotateCcw,
+	ShieldCheck,
+	Zap,
+} from "lucide-react";
 import { useMemo } from "react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
 import { getEffectiveStatus } from "../../utils/blastRadius";
@@ -8,8 +15,10 @@ export function TopBar() {
 	const dataSource = useAstrolabeStore((s) => s.dataSource);
 	const refreshing = useAstrolabeStore((s) => s.refreshing);
 	const viewMode = useAstrolabeStore((s) => s.viewMode);
+	const securityDrawerOpen = useAstrolabeStore((s) => s.securityDrawerOpen);
 	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const refreshTopology = useAstrolabeStore((s) => s.refreshTopology);
+	const toggleSecurityDrawer = useAstrolabeStore((s) => s.toggleSecurityDrawer);
 	const toggleViewMode = useAstrolabeStore((s) => s.toggleViewMode);
 	const resetCamera = useAstrolabeStore((s) => s.resetCamera);
 
@@ -54,6 +63,21 @@ export function TopBar() {
 							{counts.error} ERR
 						</span>
 					</div>
+
+					<button
+						type="button"
+						onClick={toggleSecurityDrawer}
+						aria-expanded={securityDrawerOpen}
+						className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tracking-wider transition ${
+							securityDrawerOpen
+								? "border-emerald-300 bg-emerald-500/25 text-emerald-100 shadow-[0_0_14px_rgba(77,255,158,0.35)]"
+								: "border-emerald-400/55 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/60"
+						}`}
+						title="Postura DevSecOps & Supply Chain verificável"
+					>
+						<ShieldCheck className="h-3.5 w-3.5" />
+						<span className="hidden sm:inline">SECOPS</span>
+					</button>
 
 					{dataSource === "live-api" && (
 						<button

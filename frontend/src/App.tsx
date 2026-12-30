@@ -6,6 +6,7 @@ import { CommandPalette } from "./components/hud/CommandPalette";
 import { FilterBar } from "./components/hud/FilterBar";
 import { ProfileBadge } from "./components/hud/ProfileBadge";
 import { ProfileDrawer } from "./components/hud/ProfileDrawer";
+import { SecurityDrawer } from "./components/hud/SecurityDrawer";
 import { SelectionCard } from "./components/hud/SelectionCard";
 import { TopBar } from "./components/hud/TopBar";
 import { useAstrolabeStore } from "./store/useAstrolabeStore";
@@ -92,6 +93,7 @@ export function App() {
 			<MarkdownDrawer />
 			<ProfileBadge />
 			<ProfileDrawer />
+			<SecurityDrawer />
 			<CommandPalette />
 
 			<div className="pointer-events-none fixed bottom-4 left-1/2 z-20 hidden -translate-x-1/2 rounded-lg border border-cyan-400/25 bg-[#050914]/80 px-3 py-1.5 text-[10px] tracking-wider whitespace-nowrap text-cyan-300/75 xl:block">

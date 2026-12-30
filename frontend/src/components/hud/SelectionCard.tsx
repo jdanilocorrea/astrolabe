@@ -7,12 +7,14 @@ export function SelectionCard() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const selectedNodeId = useAstrolabeStore((s) => s.selectedNodeId);
 	const docDrawerOpen = useAstrolabeStore((s) => s.docDrawerOpen);
+	const tagFilter = useAstrolabeStore((s) => s.tagFilter);
 	const simulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.simulatedFailureNodeId,
 	);
 	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const setSelectedNodeId = useAstrolabeStore((s) => s.setSelectedNodeId);
 	const openDocDrawer = useAstrolabeStore((s) => s.openDocDrawer);
+	const setTagFilter = useAstrolabeStore((s) => s.setTagFilter);
 	const setSimulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.setSimulatedFailureNodeId,
 	);
@@ -87,6 +89,33 @@ export function SelectionCard() {
 					</div>
 				</div>
 			</div>
+
+			{node.tags.length > 0 && (
+				<div className="mt-3 flex flex-wrap gap-1">
+					{node.tags.map((tag) => {
+						const active = tagFilter === tag;
+						return (
+							<button
+								key={tag}
+								type="button"
+								onClick={() => setTagFilter(active ? null : tag)}
+								title={
+									active
+										? `Remover filtro #${tag}`
+										: `Destacar serviços com #${tag}`
+								}
+								className={`rounded border px-1.5 py-0.5 text-[10px] font-medium transition ${
+									active
+										? "border-fuchsia-400 bg-fuchsia-500/25 text-fuchsia-100"
+										: "border-cyan-400/30 bg-cyan-950/50 text-cyan-200 hover:border-cyan-300/70 hover:bg-cyan-900/50"
+								}`}
+							>
+								#{tag}
+							</button>
+						);
+					})}
+				</div>
+			)}
 
 			{node.aiops_rca && (
 				<div className="mt-3 rounded-lg border border-fuchsia-400/35 bg-fuchsia-950/25 p-2.5 text-[11px]">

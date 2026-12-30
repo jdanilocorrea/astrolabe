@@ -15,10 +15,13 @@ export function AstrolabeScene() {
 	const hoveredNodeId = useAstrolabeStore((s) => s.hoveredNodeId);
 	const selectedNodeId = useAstrolabeStore((s) => s.selectedNodeId);
 	const docDrawerOpen = useAstrolabeStore((s) => s.docDrawerOpen);
+	const profileDrawerOpen = useAstrolabeStore((s) => s.profileDrawerOpen);
+	const securityDrawerOpen = useAstrolabeStore((s) => s.securityDrawerOpen);
 	const searchOpen = useAstrolabeStore((s) => s.searchOpen);
 	const statusFilters = useAstrolabeStore((s) => s.statusFilters);
 	const namespaceFilter = useAstrolabeStore((s) => s.namespaceFilter);
 	const cloudFilter = useAstrolabeStore((s) => s.cloudFilter);
+	const tagFilter = useAstrolabeStore((s) => s.tagFilter);
 	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const setHoveredNodeId = useAstrolabeStore((s) => s.setHoveredNodeId);
 	const setSelectedNodeId = useAstrolabeStore((s) => s.setSelectedNodeId);
@@ -69,7 +72,8 @@ export function AstrolabeScene() {
 	const hasActiveFilter =
 		statusFilters.length > 0 ||
 		namespaceFilter !== null ||
-		cloudFilter !== null;
+		cloudFilter !== null ||
+		tagFilter !== null;
 
 	const { nodeMap, connectedNodeIds, filteredNodeIds } = useMemo(() => {
 		const map = new Map<string, ServiceNode>();
@@ -93,8 +97,9 @@ export function AstrolabeScene() {
 			const okNs =
 				namespaceFilter === null || node.namespace === namespaceFilter;
 			const okCloud = cloudFilter === null || node.cloud === cloudFilter;
+			const okTag = tagFilter === null || node.tags.includes(tagFilter);
 
-			if (okStatus && okNs && okCloud) {
+			if (okStatus && okNs && okCloud && okTag) {
 				matching.add(node.id);
 			}
 		}
@@ -118,6 +123,7 @@ export function AstrolabeScene() {
 		statusFilters,
 		namespaceFilter,
 		cloudFilter,
+		tagFilter,
 		blastImpacts,
 	]);
 
@@ -221,7 +227,11 @@ export function AstrolabeScene() {
 							isSelected={selectedNodeId === node.id}
 							isDimmed={isDimmed}
 							showTooltip={
-								hoveredNodeId === node.id && !docDrawerOpen && !searchOpen
+								hoveredNodeId === node.id &&
+								!docDrawerOpen &&
+								!profileDrawerOpen &&
+								!securityDrawerOpen &&
+								!searchOpen
 							}
 							onHoverChange={setHoveredNodeId}
 							onSelect={setSelectedNodeId}
