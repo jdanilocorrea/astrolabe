@@ -103,19 +103,42 @@ export function CommandPalette() {
 										onClick={() => focusNode(node.id, false)}
 										className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-cyan-500/10"
 									>
-										<div>
+										<div className="min-w-0">
 											<div className="text-xs font-semibold text-cyan-200">
 												{node.name}
 											</div>
-											<div className="mt-0.5 text-[10px] text-slate-400">
+											<div className="mt-0.5 truncate text-[10px] text-slate-400">
 												{node.host} · {node.cloud} ·{" "}
 												<span className="text-fuchsia-300">
 													{node.namespace}
 												</span>
 											</div>
+											{node.tags.length > 0 && (
+												<div className="mt-1 flex flex-wrap gap-1">
+													{node.tags.slice(0, 4).map((tag) => {
+														const matchedTag =
+															query.trim().length > 0 &&
+															tag
+																.toLowerCase()
+																.includes(query.trim().toLowerCase());
+														return (
+															<span
+																key={tag}
+																className={`rounded border px-1.5 py-0.5 text-[9px] ${
+																	matchedTag
+																		? "border-fuchsia-400/75 bg-fuchsia-500/20 text-fuchsia-200"
+																		: "border-cyan-400/25 bg-cyan-950/40 text-cyan-300/80"
+																}`}
+															>
+																#{tag}
+															</span>
+														);
+													})}
+												</div>
+											)}
 										</div>
 										<span
-											className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${theme.badgeClass}`}
+											className={`shrink-0 rounded border px-2 py-0.5 text-[10px] font-semibold ${theme.badgeClass}`}
 										>
 											{theme.label}
 										</span>

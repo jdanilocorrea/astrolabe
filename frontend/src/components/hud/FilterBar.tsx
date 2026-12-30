@@ -8,6 +8,7 @@ export function FilterBar() {
 	const statusFilters = useAstrolabeStore((s) => s.statusFilters);
 	const namespaceFilter = useAstrolabeStore((s) => s.namespaceFilter);
 	const cloudFilter = useAstrolabeStore((s) => s.cloudFilter);
+	const tagFilter = useAstrolabeStore((s) => s.tagFilter);
 	const simulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.simulatedFailureNodeId,
 	);
@@ -15,23 +16,29 @@ export function FilterBar() {
 	const toggleStatusFilter = useAstrolabeStore((s) => s.toggleStatusFilter);
 	const setNamespaceFilter = useAstrolabeStore((s) => s.setNamespaceFilter);
 	const setCloudFilter = useAstrolabeStore((s) => s.setCloudFilter);
+	const setTagFilter = useAstrolabeStore((s) => s.setTagFilter);
 	const clearFilters = useAstrolabeStore((s) => s.clearFilters);
 	const setSearchOpen = useAstrolabeStore((s) => s.setSearchOpen);
 	const setSimulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.setSimulatedFailureNodeId,
 	);
 
-	const { namespaces, clouds } = useMemo(() => {
+	const { namespaces, clouds, tags } = useMemo(() => {
 		const ns = new Set<string>();
 		const cl = new Set<string>();
+		const tg = new Set<string>();
 		for (const node of topology?.nodes ?? []) {
 			ns.add(node.namespace);
 			cl.add(node.cloud);
+			for (const tag of node.tags) {
+				tg.add(tag);
+			}
 		}
 
 		return {
 			namespaces: Array.from(ns).sort(),
 			clouds: Array.from(cl).sort(),
+			tags: Array.from(tg).sort(),
 		};
 	}, [topology]);
 
@@ -40,7 +47,8 @@ export function FilterBar() {
 	const hasFilters =
 		statusFilters.length > 0 ||
 		namespaceFilter !== null ||
-		cloudFilter !== null;
+		cloudFilter !== null ||
+		tagFilter !== null;
 
 	return (
 		<>
@@ -97,6 +105,20 @@ export function FilterBar() {
 							{clouds.map((cloud) => (
 								<option key={cloud} value={cloud}>
 									{cloud}
+								</option>
+							))}
+						</select>
+
+						<select
+							aria-label="Filtrar por tecnologia ou tag da stack"
+							value={tagFilter ?? ""}
+							onChange={(e) => setTagFilter(e.target.value || null)}
+							className="max-w-44 rounded border border-cyan-400/35 bg-[#061124] px-2 py-1 text-[11px] text-cyan-100 outline-none focus:border-cyan-300"
+						>
+							<option value="">Todas as tecnologias</option>
+							{tags.map((tag) => (
+								<option key={tag} value={tag}>
+									#{tag}
 								</option>
 							))}
 						</select>

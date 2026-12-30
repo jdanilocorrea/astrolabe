@@ -32,13 +32,15 @@ interface AstrolabeState {
 	docDrawerOpen: boolean;
 	drawerTab: DrawerTab;
 
-	// Drawer de Perfil & Curriculo (Portfolio)
+	// Drawer de Perfil & Curriculo (Portfolio) e Drawer DevSecOps
 	profileDrawerOpen: boolean;
+	securityDrawerOpen: boolean;
 
 	// Filtros combinados
 	statusFilters: ServiceStatus[];
 	namespaceFilter: string | null;
 	cloudFilter: string | null;
+	tagFilter: string | null;
 
 	// Busca rapida (Ctrl+K) e camera fly-to
 	searchOpen: boolean;
@@ -62,9 +64,13 @@ interface AstrolabeState {
 	openProfileDrawer: () => void;
 	closeProfileDrawer: () => void;
 	toggleProfileDrawer: () => void;
+	openSecurityDrawer: () => void;
+	closeSecurityDrawer: () => void;
+	toggleSecurityDrawer: () => void;
 	toggleStatusFilter: (status: ServiceStatus) => void;
 	setNamespaceFilter: (namespace: string | null) => void;
 	setCloudFilter: (cloud: string | null) => void;
+	setTagFilter: (tag: string | null) => void;
 	clearFilters: () => void;
 	setSearchOpen: (open: boolean) => void;
 	focusNode: (nodeId: string, openDrawer?: boolean) => void;
@@ -86,10 +92,12 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	docDrawerOpen: false,
 	drawerTab: "docs",
 	profileDrawerOpen: false,
+	securityDrawerOpen: false,
 
 	statusFilters: [],
 	namespaceFilter: null,
 	cloudFilter: null,
+	tagFilter: null,
 
 	searchOpen: false,
 	cameraFocusPoint: null,
@@ -187,6 +195,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 			selectedNodeId: nodeId ?? s.selectedNodeId,
 			docDrawerOpen: true,
 			profileDrawerOpen: false,
+			securityDrawerOpen: false,
 			drawerTab: tab,
 			hoveredNodeId: null,
 		})),
@@ -198,6 +207,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 		set({
 			profileDrawerOpen: true,
 			docDrawerOpen: false,
+			securityDrawerOpen: false,
 			searchOpen: false,
 			hoveredNodeId: null,
 		}),
@@ -211,6 +221,31 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 				: {
 						profileDrawerOpen: true,
 						docDrawerOpen: false,
+						securityDrawerOpen: false,
+						searchOpen: false,
+						hoveredNodeId: null,
+					},
+		),
+
+	openSecurityDrawer: () =>
+		set({
+			securityDrawerOpen: true,
+			docDrawerOpen: false,
+			profileDrawerOpen: false,
+			searchOpen: false,
+			hoveredNodeId: null,
+		}),
+
+	closeSecurityDrawer: () => set({ securityDrawerOpen: false }),
+
+	toggleSecurityDrawer: () =>
+		set((s) =>
+			s.securityDrawerOpen
+				? { securityDrawerOpen: false }
+				: {
+						securityDrawerOpen: true,
+						docDrawerOpen: false,
+						profileDrawerOpen: false,
 						searchOpen: false,
 						hoveredNodeId: null,
 					},
@@ -225,13 +260,20 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 
 	setNamespaceFilter: (namespaceFilter) => set({ namespaceFilter }),
 	setCloudFilter: (cloudFilter) => set({ cloudFilter }),
+	setTagFilter: (tagFilter) => set({ tagFilter }),
 	clearFilters: () =>
-		set({ statusFilters: [], namespaceFilter: null, cloudFilter: null }),
+		set({
+			statusFilters: [],
+			namespaceFilter: null,
+			cloudFilter: null,
+			tagFilter: null,
+		}),
 
 	setSearchOpen: (searchOpen) =>
 		set((s) => ({
 			searchOpen,
 			profileDrawerOpen: searchOpen ? false : s.profileDrawerOpen,
+			securityDrawerOpen: searchOpen ? false : s.securityDrawerOpen,
 		})),
 
 	focusNode: (nodeId, openDrawer = false) => {
@@ -244,6 +286,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 			searchOpen: false,
 			docDrawerOpen: openDrawer ? true : s.docDrawerOpen,
 			profileDrawerOpen: openDrawer ? false : s.profileDrawerOpen,
+			securityDrawerOpen: openDrawer ? false : s.securityDrawerOpen,
 			cameraFocusPoint: node.position,
 			cameraMoveTick: s.cameraMoveTick + 1,
 		}));
