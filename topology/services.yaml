@@ -17,6 +17,19 @@ nodes:
       rps: 14.2
       p95_ms: 18.9
       error_rate: 0.0
+    slo:
+      availability_target: 99.9
+      latency_p95_target_ms: 50.0
+      error_budget_remaining_pct: 96.4
+      window: "30d"
+    runbook:
+      title: "Triagem de Latência / 5xx na vanguard-api"
+      severity: sev1
+      steps:
+        - "Validar /healthz e /readyz em 127.0.0.1:8080 e checar status do Quadlet (systemctl --user status vanguard-api)."
+        - "Correlacionar taxa 5xx e p95 no Grafana/VictoriaMetrics por trace_id do structlog."
+        - "Verificar conectividade e pool de conexões com vanguard-db na rede privada vanguard-net."
+        - "Se erro persistir após deploy recente, reverter tag OCI assinada via Cosign no GHCR."
 
   - id: vanguard-db
     name: vanguard-db
@@ -31,6 +44,19 @@ nodes:
       rps: 28.5
       p95_ms: 3.4
       error_rate: 0.0
+    slo:
+      availability_target: 99.95
+      latency_p95_target_ms: 15.0
+      error_budget_remaining_pct: 98.8
+      window: "30d"
+    runbook:
+      title: "Indisponibilidade ou Saturação no PostgreSQL 17"
+      severity: sev1
+      steps:
+        - "Executar pg_isready dentro do container rootless (podman exec vanguard-db pg_isready -U vanguard)."
+        - "Auditar uso de memória frente ao teto MemoryMax=512M e verificar eventos OOM no journalctl --user."
+        - "Inspecionar locks longos e conexões ociosas antes de reiniciar o serviço."
+        - "Confirmar integridade do volume vanguard-pgdata.volume e retomar prontidão da vanguard-api."
 
   - id: vanguard-otel
     name: vanguard-otel
@@ -45,6 +71,18 @@ nodes:
       rps: 42.0
       p95_ms: 2.1
       error_rate: 0.0
+    slo:
+      availability_target: 99.5
+      latency_p95_target_ms: 20.0
+      error_budget_remaining_pct: 94.0
+      window: "30d"
+    runbook:
+      title: "Drop de Telemetria no OpenTelemetry Collector"
+      severity: sev2
+      steps:
+        - "Checar logs do collector por alertas do memory_limiter (128 MiB) ou backpressure no batch processor."
+        - "Confirmar alcance HTTP do exporter otlphttp/victoriametrics em vanguard-vm:8428."
+        - "Validar contexto SELinux (:ro,Z) do arquivo de configuração montado em modo ReadOnly."
 
   - id: vanguard-vm
     name: vanguard-vm
@@ -60,6 +98,18 @@ nodes:
       rps: 36.8
       p95_ms: 4.8
       error_rate: 0.0
+    slo:
+      availability_target: 99.9
+      latency_p95_target_ms: 30.0
+      error_budget_remaining_pct: 97.5
+      window: "30d"
+    runbook:
+      title: "Falha de Consulta PromQL ou Ingestão no VictoriaMetrics"
+      severity: sev2
+      steps:
+        - "Sondar http://127.0.0.1:8428/health e validar retenção de 7d / espaço livre em disco."
+        - "Verificar rajadas de queries simultâneas e confirmar proteção do LiveTopologyCache (TTL + Lock) no Astrolabe."
+        - "Confirmar se vanguard-grafana e vanguard-holmes recebem respostas válidas em /api/v1/query."
 
   - id: vanguard-grafana
     name: vanguard-grafana
@@ -75,6 +125,18 @@ nodes:
       rps: 4.1
       p95_ms: 12.6
       error_rate: 0.0
+    slo:
+      availability_target: 99.5
+      latency_p95_target_ms: 150.0
+      error_budget_remaining_pct: 99.0
+      window: "30d"
+    runbook:
+      title: "Painéis sem Dados ou Erro de Datasource no Grafana"
+      severity: sev3
+      steps:
+        - "Verificar /api/health em 127.0.0.1:3000 e checar se o datasource declarativo aponta para vanguard-vm:8428."
+        - "Confirmar disponibilidade do Podman Secret vanguard_grafana_pass no startup."
+        - "Recriar o container via systemctl --user restart vanguard-grafana para restaurar dashboards IaC."
 
   - id: vanguard-holmes
     name: vanguard-holmes
@@ -89,6 +151,18 @@ nodes:
       rps: 0.3
       p95_ms: 820.0
       error_rate: 0.0
+    slo:
+      availability_target: 99.0
+      latency_p95_target_ms: 2500.0
+      error_budget_remaining_pct: 92.0
+      window: "30d"
+    runbook:
+      title: "Falha de Triagem AIOps no HolmesGPT"
+      severity: sev3
+      steps:
+        - "Confirmar que o container permanece estritamente Read-Only (somente toolset prometheus/metrics habilitado)."
+        - "Validar presença do Podman Secret vanguard_gemini_api_key e cota do Free Tier."
+        - "Testar consulta PromQL direta no vanguard-vm para isolar erro de modelo vs. erro de TSDB."
 
   - id: ollama-inference
     name: ollama-inference
@@ -103,6 +177,19 @@ nodes:
       rps: 0.0
       p95_ms: 0.0
       error_rate: 100.0
+    slo:
+      availability_target: 95.0
+      latency_p95_target_ms: 1500.0
+      error_budget_remaining_pct: 0.0
+      window: "30d"
+    runbook:
+      title: "Mitigação de Inferência Local Indisponível (ollama-inference)"
+      severity: sev3
+      steps:
+        - "Confirmar que nenhum serviço crítico do plano de dados (vanguard-api / vanguard-db) foi impactado pelo Blast Radius."
+        - "Validar no vanguard-holmes que o roteamento AIOps ativo utiliza gemini-3.8-flash (Free Tier) sem fallback bloqueante."
+        - "Manter o container parado na rede isolada ai-net até disponibilizar GPU > 12 GiB VRAM para tool-calling PromQL confiável."
+        - "Documentar qualquer reativação futura em ADR com benchmark de precisão PromQL."
     aiops_rca:
       summary: "Container ollama-inference parado na rede ai-net; inferencia local desativada."
       root_cause: "Modelos locais pequenos apresentaram baixa precisao em tool-calling PromQL sob limite de VRAM da RTX 2060."
@@ -122,6 +209,18 @@ nodes:
       rps: 0.0
       p95_ms: 0.0
       error_rate: 0.0
+    slo:
+      availability_target: 99.0
+      latency_p95_target_ms: 80.0
+      error_budget_remaining_pct: 75.0
+      window: "30d"
+    runbook:
+      title: "Sincronização Cross-OS Apple Silicon (podman machine)"
+      severity: sev3
+      steps:
+        - "Conferir alocação de RAM da VM podman machine (2–3 GiB em host de 8 GiB) e MemoryMax dos Quadlets."
+        - "Validar digest multi-arch (linux/arm64) assinado via Cosign no GHCR antes de ativar as units."
+        - "Recarregar systemd --user via podman machine ssh e verificar healthchecks locais."
     aiops_rca:
       summary: "Replicacao da stack na VM podman machine aguardando sincronizacao."
       root_cause: "Perfis de memoria estritos (MemoryMax) definidos, mas deploy ARM64 ainda nao ativado."
@@ -142,6 +241,19 @@ nodes:
       rps: 6.4
       p95_ms: 8.2
       error_rate: 0.0
+    slo:
+      availability_target: 99.9
+      latency_p95_target_ms: 40.0
+      error_budget_remaining_pct: 99.2
+      window: "30d"
+    runbook:
+      title: "Degradação na Interface WebGL ou Proxy /api/ (astrolabe-ui)"
+      severity: sev2
+      steps:
+        - "Testar /healthz em 127.0.0.1:3080 e validar nginx -t em modo --read-only."
+        - "Verificar fallback automático para static-snapshot caso astrolabe-api:8081 esteja temporariamente indisponível."
+        - "Inspecionar cabeçalhos CSP e logs do Nginx (stdout/stderr) sem desativar ReadOnly=true."
+        - "Em perda de contexto WebGL (8 GiB RAM), usar o botão de recuperação do SceneErrorBoundary/Canvas."
 
 edges:
   - id: api-to-db

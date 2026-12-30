@@ -37,6 +37,42 @@
       "title": "AIOpsHint",
       "type": "object"
     },
+    "IncidentRunbook": {
+      "description": "Read-only SRE triage and mitigation checklist for a service.",
+      "properties": {
+        "title": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "severity": {
+          "default": "sev2",
+          "enum": [
+            "sev1",
+            "sev2",
+            "sev3"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "title",
+        "steps"
+      ],
+      "title": "IncidentRunbook",
+      "type": "object"
+    },
     "NodeMetrics": {
       "description": "SRE telemetry summary attached to a service node.",
       "properties": {
@@ -205,6 +241,28 @@
         "metrics": {
           "$ref": "#/$defs/NodeMetrics"
         },
+        "slo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ServiceSLO"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "runbook": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncidentRunbook"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "aiops_rca": {
           "anyOf": [
             {
@@ -240,6 +298,42 @@
         "position"
       ],
       "title": "ServiceNode",
+      "type": "object"
+    },
+    "ServiceSLO": {
+      "description": "SLI/SLO targets and remaining Error Budget for SRE governance.",
+      "properties": {
+        "availability_target": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Availability Target",
+          "type": "number"
+        },
+        "latency_p95_target_ms": {
+          "exclusiveMinimum": 0.0,
+          "title": "Latency P95 Target Ms",
+          "type": "number"
+        },
+        "error_budget_remaining_pct": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Error Budget Remaining Pct",
+          "type": "number"
+        },
+        "window": {
+          "default": "30d",
+          "maxLength": 16,
+          "minLength": 1,
+          "title": "Window",
+          "type": "string"
+        }
+      },
+      "required": [
+        "availability_target",
+        "latency_p95_target_ms",
+        "error_budget_remaining_pct"
+      ],
+      "title": "ServiceSLO",
       "type": "object"
     },
     "TopologyMeta": {

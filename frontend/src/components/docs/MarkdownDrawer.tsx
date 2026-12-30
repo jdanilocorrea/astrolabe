@@ -392,8 +392,12 @@ export function MarkdownDrawer() {
 						outboundEdges={outboundEdges}
 						inboundEdges={inboundEdges}
 						simulatedFailureNodeId={simulatedFailureNodeId}
+						isSimulatedOrigin={isSimulatedOrigin}
 						cascadeList={cascadeList}
 						onFocusNode={focusNode}
+						onToggleSimulation={() =>
+							setSimulatedFailureNodeId(isSimulatedOrigin ? null : node.id)
+						}
 					/>
 				)}
 			</div>
