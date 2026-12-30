@@ -7,6 +7,7 @@ export function SelectionCard() {
 	const topology = useAstrolabeStore((s) => s.topology);
 	const selectedNodeId = useAstrolabeStore((s) => s.selectedNodeId);
 	const docDrawerOpen = useAstrolabeStore((s) => s.docDrawerOpen);
+	const tourStepIndex = useAstrolabeStore((s) => s.tourStepIndex);
 	const tagFilter = useAstrolabeStore((s) => s.tagFilter);
 	const simulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.simulatedFailureNodeId,
@@ -20,7 +21,7 @@ export function SelectionCard() {
 	);
 
 	const node = topology?.nodes.find((n) => n.id === selectedNodeId);
-	if (!node || docDrawerOpen) return null;
+	if (!node || docDrawerOpen || tourStepIndex !== null) return null;
 
 	const effectiveStatus = getEffectiveStatus(node, blastImpacts);
 	const theme = STATUS_THEME[effectiveStatus];

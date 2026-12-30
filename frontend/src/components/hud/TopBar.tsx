@@ -1,5 +1,6 @@
 import {
 	Box,
+	Compass,
 	Layers,
 	RefreshCw,
 	RotateCcw,
@@ -16,9 +17,12 @@ export function TopBar() {
 	const refreshing = useAstrolabeStore((s) => s.refreshing);
 	const viewMode = useAstrolabeStore((s) => s.viewMode);
 	const securityDrawerOpen = useAstrolabeStore((s) => s.securityDrawerOpen);
+	const tourStepIndex = useAstrolabeStore((s) => s.tourStepIndex);
 	const blastImpacts = useAstrolabeStore((s) => s.blastImpacts);
 	const refreshTopology = useAstrolabeStore((s) => s.refreshTopology);
 	const toggleSecurityDrawer = useAstrolabeStore((s) => s.toggleSecurityDrawer);
+	const startTour = useAstrolabeStore((s) => s.startTour);
+	const stopTour = useAstrolabeStore((s) => s.stopTour);
 	const toggleViewMode = useAstrolabeStore((s) => s.toggleViewMode);
 	const resetCamera = useAstrolabeStore((s) => s.resetCamera);
 
@@ -63,6 +67,21 @@ export function TopBar() {
 							{counts.error} ERR
 						</span>
 					</div>
+
+					<button
+						type="button"
+						onClick={() => (tourStepIndex !== null ? stopTour() : startTour())}
+						aria-pressed={tourStepIndex !== null}
+						className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold tracking-wider transition ${
+							tourStepIndex !== null
+								? "border-fuchsia-300 bg-fuchsia-500/25 text-fuchsia-100 shadow-[0_0_14px_rgba(255,31,122,0.35)]"
+								: "border-fuchsia-400/55 bg-fuchsia-950/45 text-fuchsia-200 hover:bg-fuchsia-900/55"
+						}`}
+						title="Tour guiado interativo pela arquitetura (4 cenas)"
+					>
+						<Compass className="h-3.5 w-3.5" />
+						<span className="hidden sm:inline">TOUR</span>
+					</button>
 
 					<button
 						type="button"

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { GUIDED_TOUR_STEPS } from "../data/guidedTour";
 import { fetchTopology } from "../services/topologyClient";
 import type {
 	ServiceStatus,
@@ -42,10 +43,11 @@ interface AstrolabeState {
 	cloudFilter: string | null;
 	tagFilter: string | null;
 
-	// Busca rapida (Ctrl+K) e camera fly-to
+	// Busca rapida (Ctrl+K), camera fly-to e tour guiado
 	searchOpen: boolean;
 	cameraFocusPoint: [number, number, number] | null;
 	cameraMoveTick: number;
+	tourStepIndex: number | null;
 
 	// Simulador de Blast Radius (Caos Controlado)
 	simulatedFailureNodeId: string | null;
@@ -74,6 +76,11 @@ interface AstrolabeState {
 	clearFilters: () => void;
 	setSearchOpen: (open: boolean) => void;
 	focusNode: (nodeId: string, openDrawer?: boolean) => void;
+	startTour: () => void;
+	goToTourStep: (index: number) => void;
+	nextTourStep: () => void;
+	prevTourStep: () => void;
+	stopTour: () => void;
 	setSimulatedFailureNodeId: (nodeId: string | null) => void;
 	resetCamera: () => void;
 }
@@ -102,6 +109,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	searchOpen: false,
 	cameraFocusPoint: null,
 	cameraMoveTick: 0,
+	tourStepIndex: null,
 
 	simulatedFailureNodeId: null,
 	blastImpacts: new Map(),
@@ -292,6 +300,52 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 		}));
 	},
 
+	startTour: () => {
+		get().goToTourStep(0);
+	},
+
+	goToTourStep: (index) => {
+		const step = GUIDED_TOUR_STEPS[index];
+		if (!step) {
+			set({ tourStepIndex: null });
+			return;
+		}
+		const node = get().topology?.nodes.find((n) => n.id === step.nodeId);
+		set((s) => ({
+			tourStepIndex: index,
+			selectedNodeId: node?.id ?? step.nodeId,
+			hoveredNodeId: null,
+			docDrawerOpen: false,
+			profileDrawerOpen: false,
+			securityDrawerOpen: false,
+			searchOpen: false,
+			statusFilters: [],
+			namespaceFilter: null,
+			cloudFilter: null,
+			tagFilter: null,
+			cameraFocusPoint: node ? node.position : s.cameraFocusPoint,
+			cameraMoveTick: s.cameraMoveTick + 1,
+		}));
+	},
+
+	nextTourStep: () => {
+		const current = get().tourStepIndex;
+		if (current === null) return;
+		if (current + 1 < GUIDED_TOUR_STEPS.length) {
+			get().goToTourStep(current + 1);
+		} else {
+			set({ tourStepIndex: null });
+		}
+	},
+
+	prevTourStep: () => {
+		const current = get().tourStepIndex;
+		if (current === null || current <= 0) return;
+		get().goToTourStep(current - 1);
+	},
+
+	stopTour: () => set({ tourStepIndex: null }),
+
 	setSimulatedFailureNodeId: (simulatedFailureNodeId) =>
 		set((s) => ({
 			simulatedFailureNodeId,
@@ -302,6 +356,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 		set((s) => ({
 			selectedNodeId: null,
 			docDrawerOpen: false,
+			tourStepIndex: null,
 			cameraFocusPoint: null,
 			cameraMoveTick: s.cameraMoveTick + 1,
 		})),

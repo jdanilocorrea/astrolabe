@@ -4,6 +4,7 @@ import { SceneErrorBoundary } from "./components/canvas/SceneErrorBoundary";
 import { MarkdownDrawer } from "./components/docs/MarkdownDrawer";
 import { CommandPalette } from "./components/hud/CommandPalette";
 import { FilterBar } from "./components/hud/FilterBar";
+import { GuidedTourOverlay } from "./components/hud/GuidedTourOverlay";
 import { ProfileBadge } from "./components/hud/ProfileBadge";
 import { ProfileDrawer } from "./components/hud/ProfileDrawer";
 import { SecurityDrawer } from "./components/hud/SecurityDrawer";
@@ -90,6 +91,7 @@ export function App() {
 			</div>
 
 			<SelectionCard />
+			<GuidedTourOverlay />
 			<MarkdownDrawer />
 			<ProfileBadge />
 			<ProfileDrawer />
