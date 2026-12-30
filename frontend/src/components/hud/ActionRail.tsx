@@ -43,9 +43,7 @@ export function ActionRail() {
 			aria-label="Controles principais da topologia"
 			aria-hidden={isHidden}
 			className={`fixed right-2.5 z-30 transition-all duration-200 motion-reduce:transition-none sm:right-4 ${
-				hasSelectionCard
-					? "top-[8.25rem]"
-					: "top-[9.25rem] sm:top-1/2 sm:-translate-y-1/2"
+				hasSelectionCard ? "top-[8.25rem]" : "bottom-4"
 			} ${
 				isHidden
 					? "pointer-events-none translate-x-24 opacity-0"
