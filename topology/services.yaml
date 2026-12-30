@@ -22,6 +22,12 @@ nodes:
       latency_p95_target_ms: 50.0
       error_budget_remaining_pct: 96.4
       window: "30d"
+    resources:
+      memory_max_mb: 256
+      cpu_quota_pct: 100
+      monthly_edge_usd: 1.8
+      monthly_cloud_equiv_usd: 22.0
+      cloud_equiv_label: "AWS ECS Fargate (0.5 vCPU / 1 GiB)"
     runbook:
       title: "Triagem de Latência / 5xx na vanguard-api"
       severity: sev1
@@ -49,6 +55,12 @@ nodes:
       latency_p95_target_ms: 15.0
       error_budget_remaining_pct: 98.8
       window: "30d"
+    resources:
+      memory_max_mb: 512
+      cpu_quota_pct: 100
+      monthly_edge_usd: 2.4
+      monthly_cloud_equiv_usd: 19.5
+      cloud_equiv_label: "AWS RDS PostgreSQL (db.t4g.micro)"
     runbook:
       title: "Indisponibilidade ou Saturação no PostgreSQL 17"
       severity: sev1
@@ -76,6 +88,12 @@ nodes:
       latency_p95_target_ms: 20.0
       error_budget_remaining_pct: 94.0
       window: "30d"
+    resources:
+      memory_max_mb: 128
+      cpu_quota_pct: 50
+      monthly_edge_usd: 0.9
+      monthly_cloud_equiv_usd: 14.0
+      cloud_equiv_label: "Managed OTel Collector Sidecar"
     runbook:
       title: "Drop de Telemetria no OpenTelemetry Collector"
       severity: sev2
@@ -103,6 +121,12 @@ nodes:
       latency_p95_target_ms: 30.0
       error_budget_remaining_pct: 97.5
       window: "30d"
+    resources:
+      memory_max_mb: 256
+      cpu_quota_pct: 100
+      monthly_edge_usd: 1.6
+      monthly_cloud_equiv_usd: 28.0
+      cloud_equiv_label: "Amazon Managed Service for Prometheus"
     runbook:
       title: "Falha de Consulta PromQL ou Ingestão no VictoriaMetrics"
       severity: sev2
@@ -130,6 +154,12 @@ nodes:
       latency_p95_target_ms: 150.0
       error_budget_remaining_pct: 99.0
       window: "30d"
+    resources:
+      memory_max_mb: 128
+      cpu_quota_pct: 50
+      monthly_edge_usd: 0.9
+      monthly_cloud_equiv_usd: 18.0
+      cloud_equiv_label: "Amazon Managed Grafana (Editor)"
     runbook:
       title: "Painéis sem Dados ou Erro de Datasource no Grafana"
       severity: sev3
@@ -156,6 +186,12 @@ nodes:
       latency_p95_target_ms: 2500.0
       error_budget_remaining_pct: 92.0
       window: "30d"
+    resources:
+      memory_max_mb: 128
+      cpu_quota_pct: 50
+      monthly_edge_usd: 0.0
+      monthly_cloud_equiv_usd: 12.0
+      cloud_equiv_label: "Cloud Run Job + Managed LLM API"
     runbook:
       title: "Falha de Triagem AIOps no HolmesGPT"
       severity: sev3
@@ -182,6 +218,12 @@ nodes:
       latency_p95_target_ms: 1500.0
       error_budget_remaining_pct: 0.0
       window: "30d"
+    resources:
+      memory_max_mb: 2048
+      cpu_quota_pct: 200
+      monthly_edge_usd: 0.0
+      monthly_cloud_equiv_usd: 45.0
+      cloud_equiv_label: "GPU Inference Node (Desativado — FinOps)"
     runbook:
       title: "Mitigação de Inferência Local Indisponível (ollama-inference)"
       severity: sev3
@@ -191,8 +233,8 @@ nodes:
         - "Manter o container parado na rede isolada ai-net até disponibilizar GPU > 12 GiB VRAM para tool-calling PromQL confiável."
         - "Documentar qualquer reativação futura em ADR com benchmark de precisão PromQL."
     aiops_rca:
-      summary: "Container ollama-inference parado na rede ai-net; inferencia local desativada."
-      root_cause: "Modelos locais pequenos apresentaram baixa precisao em tool-calling PromQL sob limite de VRAM da RTX 2060."
+      summary: "Container ollama-inference parado na rede ai-net; inferência local desativada."
+      root_cause: "Modelos locais pequenos apresentaram baixa precisão em tool-calling PromQL sob limite de VRAM da RTX 2060."
       recommendation: "Manter desativado ou redirecionar workloads AIOps para vanguard-holmes (Gemini 3.8 Flash Free Tier)."
       model: "gemini-3.8-flash"
 
@@ -214,6 +256,12 @@ nodes:
       latency_p95_target_ms: 80.0
       error_budget_remaining_pct: 75.0
       window: "30d"
+    resources:
+      memory_max_mb: 320
+      cpu_quota_pct: 100
+      monthly_edge_usd: 0.0
+      monthly_cloud_equiv_usd: 15.0
+      cloud_equiv_label: "ARM64 Edge VM (AWS t4g.small)"
     runbook:
       title: "Sincronização Cross-OS Apple Silicon (podman machine)"
       severity: sev3
@@ -222,8 +270,8 @@ nodes:
         - "Validar digest multi-arch (linux/arm64) assinado via Cosign no GHCR antes de ativar as units."
         - "Recarregar systemd --user via podman machine ssh e verificar healthchecks locais."
     aiops_rca:
-      summary: "Replicacao da stack na VM podman machine aguardando sincronizacao."
-      root_cause: "Perfis de memoria estritos (MemoryMax) definidos, mas deploy ARM64 ainda nao ativado."
+      summary: "Replicação da stack na VM podman machine aguardando sincronização."
+      root_cause: "Perfis de memória estritos (MemoryMax) definidos, mas deploy ARM64 ainda não ativado."
       recommendation: "Publicar imagens multi-arch (amd64/arm64) no GHCR e habilitar Quadlets na VM."
       model: "gemini-3.8-flash"
 
@@ -246,6 +294,12 @@ nodes:
       latency_p95_target_ms: 40.0
       error_budget_remaining_pct: 99.2
       window: "30d"
+    resources:
+      memory_max_mb: 64
+      cpu_quota_pct: 50
+      monthly_edge_usd: 0.4
+      monthly_cloud_equiv_usd: 8.5
+      cloud_equiv_label: "AWS CloudFront + S3 / Cloud Run Nginx"
     runbook:
       title: "Degradação na Interface WebGL ou Proxy /api/ (astrolabe-ui)"
       severity: sev2

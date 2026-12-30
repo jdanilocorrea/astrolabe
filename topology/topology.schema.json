@@ -120,6 +120,47 @@
       "title": "NodeMetrics",
       "type": "object"
     },
+    "ResourceFootprint": {
+      "description": "FinOps resource budget and monthly Edge vs. Managed Cloud cost comparison.",
+      "properties": {
+        "memory_max_mb": {
+          "exclusiveMinimum": 0,
+          "title": "Memory Max Mb",
+          "type": "integer"
+        },
+        "cpu_quota_pct": {
+          "exclusiveMinimum": 0,
+          "maximum": 1600,
+          "title": "Cpu Quota Pct",
+          "type": "integer"
+        },
+        "monthly_edge_usd": {
+          "minimum": 0.0,
+          "title": "Monthly Edge Usd",
+          "type": "number"
+        },
+        "monthly_cloud_equiv_usd": {
+          "minimum": 0.0,
+          "title": "Monthly Cloud Equiv Usd",
+          "type": "number"
+        },
+        "cloud_equiv_label": {
+          "default": "Managed Cloud",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Cloud Equiv Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "memory_max_mb",
+        "cpu_quota_pct",
+        "monthly_edge_usd",
+        "monthly_cloud_equiv_usd"
+      ],
+      "title": "ResourceFootprint",
+      "type": "object"
+    },
     "ServiceEdge": {
       "description": "Directed or bidirectional connection between two service nodes.",
       "properties": {
@@ -245,6 +286,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/ServiceSLO"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "resources": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceFootprint"
             },
             {
               "type": "null"

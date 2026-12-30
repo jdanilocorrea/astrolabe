@@ -44,6 +44,16 @@ class IncidentRunbook(BaseModel):
     steps: list[str] = Field(min_length=1, max_length=8)
 
 
+class ResourceFootprint(BaseModel):
+    """FinOps resource budget and monthly Edge vs. Managed Cloud cost comparison."""
+
+    memory_max_mb: int = Field(gt=0)
+    cpu_quota_pct: int = Field(gt=0, le=1600)
+    monthly_edge_usd: float = Field(ge=0.0)
+    monthly_cloud_equiv_usd: float = Field(ge=0.0)
+    cloud_equiv_label: str = Field(default="Managed Cloud", min_length=1, max_length=80)
+
+
 class ServiceNode(BaseModel):
     """Single 3D service block in the Astrolabe graph."""
 
@@ -58,6 +68,7 @@ class ServiceNode(BaseModel):
     tags: list[str] = Field(default_factory=list)
     metrics: NodeMetrics = Field(default_factory=NodeMetrics)
     slo: ServiceSLO | None = None
+    resources: ResourceFootprint | None = None
     runbook: IncidentRunbook | None = None
     aiops_rca: AIOpsHint | None = None
     # Excluido automaticamente da serializacao JSON (nunca vaza no modo publico)

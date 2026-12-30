@@ -109,3 +109,31 @@ def test_rejects_invalid_slo_error_budget_and_empty_runbook() -> None:
     }
     with pytest.raises(ValidationError):
         TopologySnapshot.model_validate(payload_bad_runbook)
+
+
+def test_accepts_resources_footprint_and_rejects_invalid_values() -> None:
+    payload = _base_payload()
+    payload["nodes"][0]["resources"] = {
+        "memory_max_mb": 256,
+        "cpu_quota_pct": 100,
+        "monthly_edge_usd": 1.8,
+        "monthly_cloud_equiv_usd": 22.0,
+        "cloud_equiv_label": "AWS ECS Fargate",
+    }
+
+    snapshot = TopologySnapshot.model_validate(payload)
+    dumped = snapshot.model_dump(mode="json")
+
+    assert dumped["nodes"][0]["resources"]["memory_max_mb"] == 256
+    assert dumped["nodes"][0]["resources"]["monthly_cloud_equiv_usd"] == 22.0
+    assert "probe_url" not in dumped["nodes"][0]
+
+    bad_payload = _base_payload()
+    bad_payload["nodes"][0]["resources"] = {
+        "memory_max_mb": 0,
+        "cpu_quota_pct": 100,
+        "monthly_edge_usd": -1.0,
+        "monthly_cloud_equiv_usd": 10.0,
+    }
+    with pytest.raises(ValidationError):
+        TopologySnapshot.model_validate(bad_payload)

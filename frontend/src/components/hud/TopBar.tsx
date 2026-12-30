@@ -49,7 +49,7 @@ export function TopBar() {
 					{dataSource && (
 						<button
 							type="button"
-							onClick={openSecurityDrawer}
+							onClick={() => openSecurityDrawer("secops")}
 							className={`hidden shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider whitespace-nowrap uppercase transition md:inline-flex ${
 								isLive
 									? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
@@ -111,7 +111,7 @@ export function TopBar() {
 								? "border-emerald-300 bg-emerald-500/25 text-emerald-100 shadow-[0_0_14px_rgba(77,255,158,0.35)]"
 								: "border-emerald-400/55 bg-emerald-950/50 text-emerald-200 hover:bg-emerald-900/60"
 						}`}
-						title="Postura DevSecOps & Supply Chain verificável"
+						title="Governança DevSecOps, Supply Chain & FinOps"
 					>
 						<ShieldCheck className="h-3.5 w-3.5" />
 						<span className="hidden sm:inline">SECOPS</span>
