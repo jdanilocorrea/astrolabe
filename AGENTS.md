@@ -29,6 +29,7 @@
 - `docs/`: 9 arquivos Markdown fonte da verdade (espelhados automaticamente para `frontend/public/docs/`)
 - `deploy/quadlets/`: `astrolabe-api.container` e `astrolabe-ui.container` (`AutoUpdate=registry`)
 - `.github/workflows/`: `ci-secops.yml` e `deploy-pages.yml`
+- `.agents/skills/astrolabe-cyberpunk-ux/SKILL.md`: skill de UX/UI Cyberpunk Neon e ergonomia HUD/WebGL
 - `scripts/pin-actions.py`: pinagem de Actions por SHA de 40 caracteres
 
 ## Stack Oficial (100% Open Source)

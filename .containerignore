@@ -1,6 +1,7 @@
 # Controle de versao, CI e automacao local
 .git/
 .github/
+.agents/
 .vscode/
 .editorconfig
 AGENTS.md

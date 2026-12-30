@@ -70,7 +70,7 @@ interface AstrolabeState {
 	toggleProfileDrawer: () => void;
 	openSecurityDrawer: (tab?: GovernanceTab) => void;
 	closeSecurityDrawer: () => void;
-	toggleSecurityDrawer: () => void;
+	toggleSecurityDrawer: (tab?: GovernanceTab) => void;
 	setGovernanceTab: (tab: GovernanceTab) => void;
 	toggleStatusFilter: (status: ServiceStatus) => void;
 	setNamespaceFilter: (namespace: string | null) => void;
@@ -251,18 +251,21 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 
 	closeSecurityDrawer: () => set({ securityDrawerOpen: false }),
 
-	toggleSecurityDrawer: () =>
-		set((s) =>
-			s.securityDrawerOpen
-				? { securityDrawerOpen: false }
-				: {
-						securityDrawerOpen: true,
-						docDrawerOpen: false,
-						profileDrawerOpen: false,
-						searchOpen: false,
-						hoveredNodeId: null,
-					},
-		),
+	toggleSecurityDrawer: (tab) =>
+		set((s) => {
+			const targetTab = tab ?? s.governanceTab;
+			if (s.securityDrawerOpen && s.governanceTab === targetTab) {
+				return { securityDrawerOpen: false };
+			}
+			return {
+				securityDrawerOpen: true,
+				governanceTab: targetTab,
+				docDrawerOpen: false,
+				profileDrawerOpen: false,
+				searchOpen: false,
+				hoveredNodeId: null,
+			};
+		}),
 
 	setGovernanceTab: (governanceTab) => set({ governanceTab }),
 
