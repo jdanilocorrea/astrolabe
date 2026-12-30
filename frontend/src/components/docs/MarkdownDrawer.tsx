@@ -166,6 +166,7 @@ export function MarkdownDrawer() {
 	const setSimulatedFailureNodeId = useAstrolabeStore(
 		(s) => s.setSimulatedFailureNodeId,
 	);
+	const openSecurityDrawer = useAstrolabeStore((s) => s.openSecurityDrawer);
 	const focusNode = useAstrolabeStore((s) => s.focusNode);
 
 	const [docContent, setDocContent] = useState<string>("");
@@ -398,6 +399,7 @@ export function MarkdownDrawer() {
 						onToggleSimulation={() =>
 							setSimulatedFailureNodeId(isSimulatedOrigin ? null : node.id)
 						}
+						onOpenFinOps={() => openSecurityDrawer("finops")}
 					/>
 				)}
 			</div>

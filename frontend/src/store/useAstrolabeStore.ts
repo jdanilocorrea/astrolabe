@@ -9,6 +9,7 @@ import type {
 import { type BlastImpact, computeBlastRadius } from "../utils/blastRadius";
 
 export type DrawerTab = "docs" | "aiops";
+export type GovernanceTab = "secops" | "finops";
 
 function deriveBlastImpacts(
 	topology: TopologySnapshot | null,
@@ -33,9 +34,10 @@ interface AstrolabeState {
 	docDrawerOpen: boolean;
 	drawerTab: DrawerTab;
 
-	// Drawer de Perfil & Curriculo (Portfolio) e Drawer DevSecOps
+	// Drawer de Perfil & Curriculo (Portfolio) e Drawer Governanca (DevSecOps + FinOps)
 	profileDrawerOpen: boolean;
 	securityDrawerOpen: boolean;
+	governanceTab: GovernanceTab;
 
 	// Filtros combinados
 	statusFilters: ServiceStatus[];
@@ -66,9 +68,10 @@ interface AstrolabeState {
 	openProfileDrawer: () => void;
 	closeProfileDrawer: () => void;
 	toggleProfileDrawer: () => void;
-	openSecurityDrawer: () => void;
+	openSecurityDrawer: (tab?: GovernanceTab) => void;
 	closeSecurityDrawer: () => void;
 	toggleSecurityDrawer: () => void;
+	setGovernanceTab: (tab: GovernanceTab) => void;
 	toggleStatusFilter: (status: ServiceStatus) => void;
 	setNamespaceFilter: (namespace: string | null) => void;
 	setCloudFilter: (cloud: string | null) => void;
@@ -100,6 +103,7 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 	drawerTab: "docs",
 	profileDrawerOpen: false,
 	securityDrawerOpen: false,
+	governanceTab: "secops",
 
 	statusFilters: [],
 	namespaceFilter: null,
@@ -235,9 +239,10 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 					},
 		),
 
-	openSecurityDrawer: () =>
+	openSecurityDrawer: (tab = "secops") =>
 		set({
 			securityDrawerOpen: true,
+			governanceTab: tab,
 			docDrawerOpen: false,
 			profileDrawerOpen: false,
 			searchOpen: false,
@@ -258,6 +263,8 @@ export const useAstrolabeStore = create<AstrolabeState>((set, get) => ({
 						hoveredNodeId: null,
 					},
 		),
+
+	setGovernanceTab: (governanceTab) => set({ governanceTab }),
 
 	toggleStatusFilter: (status) =>
 		set((s) => ({

@@ -30,6 +30,14 @@ export interface IncidentRunbook {
 	steps: string[];
 }
 
+export interface ResourceFootprint {
+	memory_max_mb: number;
+	cpu_quota_pct: number;
+	monthly_edge_usd: number;
+	monthly_cloud_equiv_usd: number;
+	cloud_equiv_label: string;
+}
+
 export interface ServiceNode {
 	id: string;
 	name: string;
@@ -42,6 +50,7 @@ export interface ServiceNode {
 	tags: string[];
 	metrics: NodeMetrics;
 	slo?: ServiceSLO | null;
+	resources?: ResourceFootprint | null;
 	runbook?: IncidentRunbook | null;
 	aiops_rca: AIOpsHint | null;
 }

@@ -1,6 +1,7 @@
 import { Bot, FileText, Flame, RotateCcw, X } from "lucide-react";
 import { useAstrolabeStore } from "../../store/useAstrolabeStore";
 import { getEffectiveStatus } from "../../utils/blastRadius";
+import { formatMemoryMb } from "../../utils/finops";
 import { STATUS_THEME } from "../../utils/statusTheme";
 
 export function SelectionCard() {
@@ -93,7 +94,7 @@ export function SelectionCard() {
 
 			{node.slo && (
 				<div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-cyan-400/25 bg-[#061124]/85 px-2.5 py-1.5 text-[10px]">
-					<div className="text-slate-300">
+					<div className="truncate text-slate-300">
 						<span className="font-semibold text-cyan-200">
 							SLO {node.slo.availability_target}%
 						</span>
@@ -101,9 +102,15 @@ export function SelectionCard() {
 							{" "}
 							· p95 ≤ {node.slo.latency_p95_target_ms}ms
 						</span>
+						{node.resources && (
+							<span className="text-cyan-300/80">
+								{" "}
+								· {formatMemoryMb(node.resources.memory_max_mb)}
+							</span>
+						)}
 					</div>
 					<span
-						className={`rounded border px-1.5 py-0.5 font-semibold ${
+						className={`shrink-0 rounded border px-1.5 py-0.5 font-semibold ${
 							node.slo.error_budget_remaining_pct >= 50
 								? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
 								: node.slo.error_budget_remaining_pct >= 20

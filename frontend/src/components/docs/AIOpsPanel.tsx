@@ -5,6 +5,7 @@ import {
 	ArrowUpRight,
 	BookOpenCheck,
 	CheckSquare,
+	Coins,
 	Flame,
 	Gauge,
 	RotateCcw,
@@ -17,6 +18,7 @@ import type {
 	ServiceNode,
 } from "../../types/topology";
 import type { BlastImpact } from "../../utils/blastRadius";
+import { formatMemoryMb, formatUsd } from "../../utils/finops";
 
 interface AIOpsPanelProps {
 	node: ServiceNode;
@@ -27,6 +29,7 @@ interface AIOpsPanelProps {
 	cascadeList: BlastImpact[];
 	onFocusNode: (nodeId: string, openDrawer?: boolean) => void;
 	onToggleSimulation: () => void;
+	onOpenFinOps: () => void;
 }
 
 const SEVERITY_STYLE: Record<IncidentSeverity, string> = {
@@ -44,6 +47,7 @@ export function AIOpsPanel({
 	cascadeList,
 	onFocusNode,
 	onToggleSimulation,
+	onOpenFinOps,
 }: AIOpsPanelProps) {
 	const [checkedSteps, setCheckedSteps] = useState<number[]>([]);
 
@@ -62,6 +66,7 @@ export function AIOpsPanel({
 	};
 
 	const slo = node.slo ?? null;
+	const resources = node.resources ?? null;
 	const runbook = node.runbook ?? null;
 	const budgetPct = slo?.error_budget_remaining_pct ?? 0;
 	const budgetColorClass =
@@ -179,6 +184,55 @@ export function AIOpsPanel({
 								style={{ width: `${Math.max(0, Math.min(100, budgetPct))}%` }}
 							/>
 						</div>
+					</div>
+				</section>
+			)}
+
+			{/* FinOps & Resource Footprint */}
+			{resources && (
+				<section className="rounded-lg border border-yellow-300/30 bg-slate-950/65 p-3.5">
+					<div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+						<div className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-yellow-200 uppercase">
+							<Coins className="h-3.5 w-3.5" />
+							<span>FinOps &amp; Footprint</span>
+						</div>
+						<button
+							type="button"
+							onClick={onOpenFinOps}
+							className="text-[10px] font-semibold text-cyan-300 underline decoration-cyan-400/50 hover:text-cyan-100"
+						>
+							Ver consolidado FinOps
+						</button>
+					</div>
+
+					<div className="grid grid-cols-3 gap-2 text-center text-[11px]">
+						<div className="rounded border border-cyan-400/20 bg-[#061124] p-2">
+							<div className="text-[9px] text-slate-400">MEMORY MAX</div>
+							<div className="mt-0.5 font-bold text-cyan-100">
+								{formatMemoryMb(resources.memory_max_mb)}
+							</div>
+						</div>
+						<div className="rounded border border-cyan-400/20 bg-[#061124] p-2">
+							<div className="text-[9px] text-slate-400">EDGE / MÊS</div>
+							<div className="mt-0.5 font-bold text-emerald-300">
+								{formatUsd(resources.monthly_edge_usd)}
+							</div>
+						</div>
+						<div className="rounded border border-cyan-400/20 bg-[#061124] p-2">
+							<div className="text-[9px] text-slate-400">CLOUD EQUIV.</div>
+							<div className="mt-0.5 font-bold text-yellow-200">
+								{formatUsd(resources.monthly_cloud_equiv_usd)}
+							</div>
+						</div>
+					</div>
+
+					<div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
+						<span className="truncate">
+							Ref.: {resources.cloud_equiv_label}
+						</span>
+						<span className="shrink-0 font-semibold text-cyan-200">
+							CPUQuota {resources.cpu_quota_pct}%
+						</span>
 					</div>
 				</section>
 			)}

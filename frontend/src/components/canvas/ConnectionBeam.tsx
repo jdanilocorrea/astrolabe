@@ -108,11 +108,11 @@ export function ConnectionBeam({
 			{isHighlighted && !isDimmed && (
 				<Html
 					center
-					position={[midpoint.x, 0.72, midpoint.z]}
+					position={[midpoint.x, 0.98, midpoint.z]}
 					zIndexRange={[30, 15]}
 					style={{ pointerEvents: "none" }}
 				>
-					<div className="whitespace-nowrap rounded border border-cyan-400/55 bg-[#050a18]/95 px-2 py-0.5 text-[10px] font-medium tracking-wide text-cyan-200 shadow-[0_0_12px_rgba(0,240,255,0.22)]">
+					<div className="rounded border border-cyan-400/55 bg-[#050a18]/95 px-1.5 py-0.5 text-[9px] font-medium tracking-wide whitespace-nowrap text-cyan-200 shadow-[0_0_12px_rgba(0,240,255,0.22)]">
 						{edge.protocol}
 					</div>
 				</Html>
